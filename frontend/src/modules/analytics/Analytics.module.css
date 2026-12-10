@@ -113,3 +113,18 @@
 .openWeek:active { filter: brightness(.92); }
 .openTasks { justify-self: start; min-inline-size: min(230px, 100%); color: var(--color-text); }
 .openTasks:hover { background: var(--color-accent-soft); color: var(--color-accent-text); }
+
+@media (max-width: 900px) { .week { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .metrics, .types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart { gap: 4px; }
+}
+
+@media (max-width: 540px) {
+  .metrics, .types { gap: 8px; }
+  .metrics > div, .types > div { min-block-size: 0; padding: 10px; gap: 4px; overflow-wrap: normal; }
+  .arrow, .navigation button[aria-haspopup='dialog'] { min-block-size: 44px; }
+  .arrow { min-inline-size: 44px; }
+  .metrics dd, .types dd { font-size: clamp(18px, 5vw, 23px); }
+  .navigation { flex-wrap: wrap; max-width: 100%; }
+}

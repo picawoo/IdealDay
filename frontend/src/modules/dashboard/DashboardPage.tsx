@@ -44,7 +44,7 @@ export function DashboardPage() {
       >
         <div className={styles.dateNavigation} role="group" aria-label="Выбор дня">
           <button type="button" aria-label="Предыдущий день" onClick={() => setDate(addDays(date, -1))}>‹</button>
-          <DatePicker label="Выбрать дату" value={date} timeZone={timeZone} variant="toolbar" onChange={setDate} />
+          <DatePicker label="Выбрать дату" value={date} timeZone={timeZone} variant="toolbar" displayValue={dayLabel} onChange={setDate} />
           <button type="button" aria-label="Следующий день" onClick={() => setDate(addDays(date, 1))}>›</button>
           <button type="button" className={styles.softButton} onClick={() => setDate(dateInTimeZone(new Date(), timeZone))}>Сегодня</button>
         </div>

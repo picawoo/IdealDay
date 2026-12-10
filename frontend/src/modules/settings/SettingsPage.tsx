@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { apiMessage } from '../../shared/api/client'
+import { requireWorkspace, workspaceVersion } from '../../shared/lib/workspace'
+import { FormError, PendingButton } from '../../shared/ui/feedback/Feedback'
+import { signOut, updateServerProfile, useSession } from '../auth/session'
+import { useInstallPrompt } from '../../app/pwa/installPrompt'
 import { usePendingAction } from '../../shared/lib/usePendingAction'
 import { useUnsavedChanges } from '../../app/pwa/unsavedChanges'
 import { paths } from '../../app/router/paths'
@@ -22,10 +27,13 @@ import styles from './Preferences.module.css'
 const notifications = [
   { key: 'taskReminders', title: 'Напоминать о задачах', description: 'За 15 минут до начала' },
   { key: 'cycleTransitions', title: 'Переходы циклов', description: 'Нейтральное напоминание без тревожных формулировок' },
-  { key: 'weeklyEmail', title: 'Еженедельное письмо', description: 'Краткий обзор плана по воскресеньям' },
+  { key: 'weeklyEmail', title: 'Еженедельное письмо', description: 'Предпочтение хранится в этом браузере. Отправка еженедельного письма пока недоступна.' },
 ] as const
 
 export function SettingsPage() {
+  const session = useSession()
+  const navigate = useNavigate()
+  const install = useInstallPrompt()
   const { settings, timeZone, planning, planner } = usePreferences()
   const [plannerChanges, setPlannerChanges] = useState<PlannerPreferences>()
   const { pending, run } = usePendingAction()
@@ -48,6 +56,12 @@ export function SettingsPage() {
     if (!isPlanning(hours)) { setError('Время пробуждения и отхода ко сну должно различаться.'); return }
     try {
       if (plannerChanges && !isPlannerPreferences(plannerChanges)) { setError('Укажите разные границы для предпочтительных окон.'); return }
+      const version = workspaceVersion()
+      if (session.account && selectedTimeZone !== timeZone) {
+        if (!session.profile) { setError('Сначала заполните дату рождения в профиле.'); return }
+        await updateServerProfile({ ...session.profile, timezone: selectedTimeZone })
+      }
+      requireWorkspace(version)
       await preferencesRepository.saveSettings({ ...values, notificationDays: keepDays }, selectedTimeZone, hours, plannerChanges)
       setPlannerChanges(undefined)
       setChanges({})
@@ -56,8 +70,8 @@ export function SettingsPage() {
       setSleepTime(undefined)
       setError('')
       setSaved(true)
-    } catch {
-      setError('Не удалось сохранить настройки в этом браузере.')
+    } catch (failure) {
+      setError(apiMessage(failure))
     }
   }) }
 
@@ -106,13 +120,17 @@ export function SettingsPage() {
             <h3>Аккаунт</h3>
             <div className={styles.accountActions}>
               <button className={styles.secondary} type="button" disabled>Изменить пароль</button>
-              <button className={styles.button} type="button" disabled>Выйти из аккаунта</button>
+              {session.account ? <button className={styles.button} type="button" onClick={() => {
+                if (!window.confirm('Выйти из аккаунта? Несохранённые изменения будут сброшены.')) return
+                signOut()
+                navigate(paths.dashboard, { replace: true })
+              }}>Выйти из аккаунта</button> : <Link className={styles.button} to={paths.login}>Войти в аккаунт</Link>}
               <button className={styles.danger} type="button" disabled>Удалить аккаунт</button>
             </div>
           </section>
-          {error && <p className={styles.error} role="alert">{error}</p>}
+          <FormError>{error}</FormError>
           <div className={styles.settingsFooter}>
-            <button className={styles.save} type="submit">Сохранить настройки</button>
+            <PendingButton className={styles.save} type="submit" pending={pending} pendingText="Сохраняем настройки…">Сохранить настройки</PendingButton>
           </div>
         </form>
         <aside className={styles.aside}>
@@ -122,7 +140,8 @@ export function SettingsPage() {
           {exportError && <p className={styles.error} role="alert">{exportError}</p>}
           <Link className={styles.button} to={paths.profile}>Открыть профиль →</Link>
           <SystemNotificationSetting buttonClassName={styles.secondary} />
-          <p className={styles.footnote}>Предпочтения хранятся в этом браузере. Еженедельное письмо, смена пароля, выход и удаление аккаунта пока недоступны.</p>
+          {install && <button className={styles.button} type="button" onClick={() => void install()}>Установить приложение</button>}
+          <p className={styles.footnote}>Задачи, настройки планирования и история напоминаний хранятся в этом браузере.</p>
         </aside>
       </div>
       {saved && <SaveConfirmation title="Настройки сохранены" onClose={() => setSaved(false)} />}

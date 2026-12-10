@@ -1,3 +1,4 @@
+import { workspaceKey, workspaceVersion } from '../../shared/lib/workspace.ts'
 import { withStorageLock } from '../../shared/lib/storageLock.ts'
 import { isPlannerPreferences, isPlanning, isProfile, isSettings, isTimeZone } from './preferences.ts'
 import type { LocalProfile, LocalSettings, PlannerPreferences, PlanningHours, SavedPreferences } from './preferences.ts'
@@ -7,8 +8,9 @@ const listeners = new Set<() => void>()
 const empty: SavedPreferences = {}
 let cachedRaw: string | null = null
 let snapshot = empty
+let version = workspaceVersion()
 
-function readSaved(raw = window.localStorage.getItem(preferencesStorageLock)): SavedPreferences {
+function readSaved(raw = window.localStorage.getItem(workspaceKey(preferencesStorageLock))): SavedPreferences {
   if (raw === null) return empty
   const data: unknown = JSON.parse(raw)
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid preferences')
@@ -23,8 +25,13 @@ function readSaved(raw = window.localStorage.getItem(preferencesStorageLock)): S
 }
 
 function read(): SavedPreferences {
+  if (version !== workspaceVersion()) {
+    version = workspaceVersion()
+    snapshot = empty
+    cachedRaw = null
+  }
   try {
-    const raw = window.localStorage.getItem(preferencesStorageLock)
+    const raw = window.localStorage.getItem(workspaceKey(preferencesStorageLock))
     if (raw !== cachedRaw) {
       snapshot = readSaved(raw)
       cachedRaw = raw
@@ -38,7 +45,7 @@ function read(): SavedPreferences {
 function subscribe(listener: () => void) {
   listeners.add(listener)
   function onStorage(event: StorageEvent) {
-    if (event.key === preferencesStorageLock || event.key === null) listener()
+    if (event.key === workspaceKey(preferencesStorageLock) || event.key === null) listener()
   }
   window.addEventListener('storage', onStorage)
   return () => {
@@ -50,7 +57,7 @@ function subscribe(listener: () => void) {
 function save(patch: SavedPreferences) {
   const next = { ...readSaved(), ...patch }
   const raw = JSON.stringify(next)
-  window.localStorage.setItem(preferencesStorageLock, raw)
+  window.localStorage.setItem(workspaceKey(preferencesStorageLock), raw)
   cachedRaw = raw
   snapshot = next
   listeners.forEach((listener) => listener())

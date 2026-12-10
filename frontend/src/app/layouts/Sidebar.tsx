@@ -1,4 +1,7 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useSession } from '../../modules/auth/session'
 import { Link, NavLink, useLocation } from 'react-router'
+import { NotificationBell } from '../../modules/notifications/NotificationBell'
 import { ChronotypeIcon } from '../../modules/profile/ChronotypeIcon'
 import calendarIcon from '../../assets/icons/calendar.svg'
 import chartIcon from '../../assets/icons/chart.svg'
@@ -31,6 +34,10 @@ const chronotypeCards = {
 }
 
 export function Sidebar() {
+  const [openedFor, setOpenedFor] = useState<string>()
+  const drawer = useRef<HTMLDialogElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const session = useSession()
   const { pathname, search } = useLocation()
   const { profile, rhythm, chronotype, isDemo, isLocalSetup } = usePreferences()
   const isRhythmPage = pathname === paths.dashboard || pathname === paths.biorhythms
@@ -40,35 +47,58 @@ export function Sidebar() {
   const date = isRhythmPage || isSchedulePage ? parseDate(new URLSearchParams(search).get('date')) : null
 
   const card = chronotypeCards[chronotype]
+  const current = pathname + search
+  const opened = openedFor === current
+  useLayoutEffect(() => {
+    const panel = drawer.current
+    if (!opened || !panel) return
+    const root = document.documentElement
+    const overflow = root.style.overflow
+    const target = toggle.current
+    const narrow = window.matchMedia('(max-width: 1100px)')
+    const closeOnResize = () => { if (!narrow.matches) setOpenedFor(undefined) }
+    panel.showModal()
+    root.style.overflow = 'hidden'
+    narrow.addEventListener('change', closeOnResize)
+    return () => {
+      panel.close()
+      root.style.overflow = overflow
+      narrow.removeEventListener('change', closeOnResize)
+      if (target?.getClientRects().length) target.focus({ preventScroll: true })
+    }
+  }, [opened])
 
   function rhythmLink(path: string) {
     return date && (path === paths.dashboard || path === paths.biorhythms || path === paths.schedule) ? path + '?date=' + date : path
   }
 
+  function navigation() {
+    return <nav aria-label="Основная навигация"><ul className={styles.navList}>
+      {items.map(({ label, to, icon }) => <li key={to}>
+        <NavLink className={styles.navLink} to={rhythmLink(to)} onClick={() => setOpenedFor(undefined)}>
+          <span aria-hidden="true" className={styles.navIcon} style={{ maskImage: `url("${icon}")` }} />{label}
+        </NavLink>
+      </li>)}
+    </ul></nav>
+  }
+  const accountLink = <Link className={styles.navLink} to={session.account ? paths.settings : paths.login}
+    onClick={() => setOpenedFor(undefined)}>{session.account ? 'Управление аккаунтом' : 'Войти в аккаунт'}</Link>
+
   return (
     <aside className={styles.sidebar}>
       <Link className={styles.brand} to={rhythmLink(paths.dashboard)}>
         <img src={sunIcon} alt="" width="28" height="28" />
-        <span>Идеальный<br />День</span>
+        <span>Идеальный<br /> День</span>
       </Link>
 
+      <div className={styles.mobileActions}>
+        <NotificationBell className={styles.mobileBell} />
+        <button ref={toggle} className={styles.menu} type="button" aria-expanded={opened} aria-controls="mobile-navigation"
+          aria-haspopup="dialog" onClick={() => setOpenedFor(current)}>Меню</button>
+      </div>
+      <div className={styles.content}>
       <span className={styles.caption}>Личный ритм</span>
-      <nav aria-label="Основная навигация">
-        <ul className={styles.navList}>
-          {items.map(({ label, to, icon }) => (
-            <li key={to}>
-              <NavLink className={styles.navLink} to={rhythmLink(to)}>
-                <span
-                  aria-hidden="true"
-                  className={styles.navIcon}
-                  style={{ maskImage: `url("${icon}")` }}
-                />
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {navigation()}
 
       {(showAccount || pathname === paths.analytics) && <section className={styles.chronotype} data-chronotype={chronotype} aria-label="Хронотип">
         <strong><ChronotypeIcon chronotype={chronotype} />{rhythm.label}</strong>
@@ -88,6 +118,20 @@ export function Sidebar() {
           </span>
         </Link>
       )}
+      {accountLink}
+      </div>
+      <dialog ref={drawer} id="mobile-navigation" className={styles.drawer} aria-labelledby="mobile-navigation-title"
+        onCancel={event => { event.preventDefault(); setOpenedFor(undefined) }}
+        onClick={event => { if (event.target === event.currentTarget) setOpenedFor(undefined) }}>
+        <div className={styles.drawerContent}>
+          <div className={styles.drawerHeader}>
+            <strong id="mobile-navigation-title">Меню</strong>
+            <button type="button" className={styles.menu} onClick={() => setOpenedFor(undefined)}>Закрыть меню</button>
+          </div>
+          {navigation()}
+          {accountLink}
+        </div>
+      </dialog>
     </aside>
   )
 }

@@ -1,9 +1,10 @@
+import { readSession, useSession } from '../auth/session'
 import { useSyncExternalStore } from 'react'
 import { chronotypes, defaultPlanning, defaultProfile, defaultSettings, defaultTimeZone } from './preferences'
 import type { SavedPreferences } from './preferences'
 import { preferencesRepository } from './preferencesRepository'
 
-export function resolvePreferences(saved: SavedPreferences) {
+function resolveLocalPreferences(saved: SavedPreferences) {
   const birthDate = saved.profile?.birthDate ?? saved.planner?.birthDate
   const chronotype = saved.profile?.chronotype ?? saved.planner?.chronotype ?? defaultProfile.chronotype
   const profile = saved.profile ?? (birthDate ? { ...defaultProfile, name: '', email: '', birthDate, chronotype } : defaultProfile)
@@ -20,6 +21,15 @@ export function resolvePreferences(saved: SavedPreferences) {
   }
 }
 
+export function resolvePreferences(saved: SavedPreferences, { account, profile: remote } = readSession()) {
+  if (!account || !remote) return resolveLocalPreferences(saved)
+  return resolveLocalPreferences({ ...saved, timeZone: remote.timezone, profile: {
+    ...defaultProfile, name: 'Мой профиль', ...saved.profile, email: account.email,
+    birthDate: remote.birth_date, chronotype: remote.chronotype === 'dove' ? 'pigeon' : remote.chronotype,
+  } })
+}
+
 export function usePreferences() {
-  return resolvePreferences(useSyncExternalStore(preferencesRepository.subscribe, preferencesRepository.read))
+  const saved = useSyncExternalStore(preferencesRepository.subscribe, preferencesRepository.read)
+  return resolvePreferences(saved, useSession())
 }

@@ -288,7 +288,7 @@
   display: grid;
   grid-template-rows: auto auto auto;
   align-items: stretch;
-  gap: 0 8px;
+  gap: 0 6px;
 }
 
 .weekHours {
@@ -393,3 +393,20 @@
 }
 .midnightLabel time { white-space: nowrap; }
 .weekHours .midnightLabel { inset-inline-start: 0; }
+
+@media (max-width: 960px) {
+  .dayLayout, .weekLayout { grid-template-columns: minmax(0, 1fr); }
+  .toolbar { flex-wrap: wrap; }
+  .summary { min-block-size: 0; }
+}
+@media (max-width: 540px) {
+  .arrows { gap: 5px; width: 100%; }
+  .arrows > :nth-child(2) { flex: 1; min-inline-size: 0; }
+  .dateArrow { inline-size: 44px; block-size: 44px; }
+  .switch .button { min-inline-size: 86px; }
+}
+
+@media (max-width: 1650px) {
+  .weekLayout { grid-template-columns: minmax(0, 1fr); }
+  .weekLayout .summary { min-block-size: 0; }
+}

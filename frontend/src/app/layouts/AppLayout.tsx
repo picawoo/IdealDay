@@ -4,6 +4,7 @@ import { startReminderScheduler } from '../../modules/notifications/reminderSche
 import { taskScrollSelector } from '../router/TaskOriginLink'
 import { readTaskScroll, taskOrigin } from '../router/taskReturn'
 import { PwaStatus } from '../pwa/PwaStatus'
+import { SessionNotice } from '../../modules/auth/SessionNotice'
 import { Sidebar } from './Sidebar'
 import { LocalStorageStatus } from './LocalStorageStatus'
 import styles from './AppLayout.module.css'
@@ -33,6 +34,7 @@ export function AppLayout() {
       <main className={styles.main} id="main-content">
         <PwaStatus />
         <LocalStorageStatus />
+        <SessionNotice />
         <Outlet />
       </main>
     </div>

@@ -205,3 +205,10 @@
 .page .error { color: #9b3348; font-size: 13px; }
 
 .timeZone { inline-size: min(100%, 360px); }
+
+@media (max-width: 860px) { .columns { grid-template-columns: minmax(0, 1fr); } .panel, .aside { min-block-size: 0; } }
+@media (max-width: 550px) {
+  .fields, .accountActions, .profileActions { grid-template-columns: minmax(0, 1fr); }
+  .save { inline-size: 100%; }
+  .identity { flex-wrap: wrap; }
+}

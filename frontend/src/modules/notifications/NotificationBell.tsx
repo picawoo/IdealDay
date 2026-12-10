@@ -1,3 +1,4 @@
+import { EmptyState } from '../../shared/ui/feedback/Feedback'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router'
 import { TaskOriginLink } from '../../app/router/TaskOriginLink'
@@ -64,7 +65,7 @@ function NotificationDialog({ onClose }: { onClose: () => void }) {
   return (
     <TaskDialog title="Уведомления" onClose={onClose} className={styles.dialog} hideCloseButton>
       <p>Всё, что помогает не забыть важное.</p>
-      {items.length === 0 ? <p role="status">Пока нет уведомлений</p> : (
+      {items.length === 0 ? <EmptyState title="Пока нет уведомлений" /> : (
         <ul className={styles.history} aria-label="История уведомлений" tabIndex={0}>
           {rows.map((row) => (
             <li key={row.item.id} className={styles.card} data-inactive={row.group === 'inactive' || undefined}>

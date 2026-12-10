@@ -1,3 +1,7 @@
+import { apiMessage } from '../../shared/api/client'
+import { workspaceVersion, requireWorkspace } from '../../shared/lib/workspace'
+import { FormError, PendingButton } from '../../shared/ui/feedback/Feedback'
+import { updateServerProfile, useSession } from '../auth/session'
 import { useRef, useState } from 'react'
 import { usePendingAction } from '../../shared/lib/usePendingAction'
 import { useUnsavedChanges } from '../../app/pwa/unsavedChanges'
@@ -10,6 +14,7 @@ import { RhythmHeader } from '../biorhythms/RhythmControls'
 import { chronotypes, isProfile } from '../settings/preferences'
 import type { Chronotype, LocalProfile } from '../settings/preferences'
 import { preferencesRepository } from '../settings/preferencesRepository'
+import { TimeZoneField } from '../settings/TimeZoneField'
 import { SaveConfirmation } from '../settings/SaveConfirmation'
 import { usePreferences } from '../settings/usePreferences'
 import { ChronotypeIcon } from './ChronotypeIcon'
@@ -31,16 +36,19 @@ function readPhoto(file: File): Promise<string> {
 
 export function ProfilePage() {
   const { profile, timeZone, isDemo, isLocalSetup } = usePreferences()
+  const session = useSession()
   const { pending, run } = usePendingAction()
   const [changes, setChanges] = useState<Partial<LocalProfile>>({})
+  const [zone, setZone] = useState<string>()
+  const selectedZone = zone ?? timeZone
   const [reading, setReading] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const [photoError, setPhotoError] = useState('')
   const file = useRef<HTMLInputElement>(null)
-  const values = { ...profile, ...changes }
+  const values = { ...profile, ...(session.account && !session.profile ? { name: '', birthDate: '', email: session.account.email } : {}), ...changes }
   const rhythm = chronotypes[values.chronotype]
-  useUnsavedChanges(reading || (Object.keys(changes) as Array<keyof LocalProfile>)
+  useUnsavedChanges(reading || pending || selectedZone !== timeZone || (Object.keys(changes) as Array<keyof LocalProfile>)
     .some((key) => values[key] !== profile[key]))
 
   function change<K extends keyof LocalProfile>(key: K, value: LocalProfile[K]) {
@@ -69,6 +77,7 @@ export function ProfilePage() {
 
   function reset() {
     setChanges({})
+    setZone(undefined)
     setError('')
     setPhotoError('')
   }
@@ -84,11 +93,17 @@ export function ProfilePage() {
       return
     }
     try {
+      const version = workspaceVersion()
+      if (session.account && (!session.profile || next.birthDate !== profile.birthDate || next.chronotype !== profile.chronotype || selectedZone !== timeZone)) {
+        if (next.birthDate < '1900-01-01') { setError('Введите дату рождения начиная с 1900 года.'); return }
+        await updateServerProfile({ birth_date: next.birthDate, chronotype: next.chronotype === 'pigeon' ? 'dove' : next.chronotype, timezone: selectedZone })
+      }
+      requireWorkspace(version)
       await preferencesRepository.saveProfile(next)
       reset()
       setSaved(true)
-    } catch {
-      setError('Не удалось сохранить профиль в этом браузере.')
+    } catch (failure) {
+      setError(apiMessage(failure))
     }
   }) }
 
@@ -118,22 +133,23 @@ export function ProfilePage() {
             <input value={values.name} autoComplete="name" required onChange={(event) => change('name', event.currentTarget.value)} />
           </label>
           <label className={styles.field}>Email
-            <input type="email" value={values.email} autoComplete="email" required onChange={(event) => change('email', event.currentTarget.value)} />
+            <input readOnly={!!session.account} type="email" value={values.email} autoComplete="email" required onChange={(event) => change('email', event.currentTarget.value)} />
           </label>
           <div className={styles.fields}>
-            <DatePicker timeZone={timeZone} label="Дата рождения" value={values.birthDate} displayValue={formatDate(values.birthDate, { dateStyle: 'short' })}
+            <DatePicker timeZone={timeZone} label="Дата рождения" value={values.birthDate || dateInTimeZone(new Date(), timeZone)} displayValue={values.birthDate ? formatDate(values.birthDate, { dateStyle: 'short' }) : 'Выберите дату рождения'}
               maxDate={dateInTimeZone(new Date(), timeZone)}
               onChange={(value) => change('birthDate', value)} />
             <Select label="Хронотип" value={values.chronotype} options={chronotypeOptions} onChange={(value) => change('chronotype', value)} />
           </div>
+          {session.account && <TimeZoneField value={selectedZone} onChange={setZone} />}
           <div className={styles.hint}>
             <strong>Изменили дату рождения или хронотип?</strong>
             <p>После сохранения рекомендации будут пересчитаны.<br />Уже запланированные задачи сохранят свои дату и время.</p>
           </div>
-          {error && <p className={styles.error} role="alert">{error}</p>}
+          <FormError>{error}</FormError>
           <div className={styles.profileActions}>
             <button className={styles.button} type="button" disabled={reading} onClick={reset}>Отменить изменения</button>
-            <button className={styles.primary} type="submit" disabled={reading}>Сохранить изменения</button>
+            <PendingButton className={styles.primary} type="submit" disabled={reading} pending={pending} pendingText="Сохраняем профиль…">Сохранить изменения</PendingButton>
           </div>
         </form>
         <aside className={styles.aside}>

@@ -1,3 +1,5 @@
+import { workspaceVersion } from '../../shared/lib/workspace'
+import { readSession } from '../auth/session'
 import { addDays, dateInTimeZone } from '../../shared/lib/calendar'
 import { getDayTransitions } from '../biorhythms/model'
 import { defaultSettings, defaultTimeZone } from '../settings/preferences'
@@ -19,8 +21,11 @@ const minute = 60_000
 const advance = 15 * minute
 
 async function reconcile(now: number) {
-  const { profile, planner, settings = defaultSettings, timeZone = defaultTimeZone } = preferencesRepository.read()
-  const today = dateInTimeZone(new Date(now), timeZone)
+  const version = workspaceVersion()
+  const server = readSession().profile
+  const { profile, planner, settings = defaultSettings, timeZone = server?.timezone ?? defaultTimeZone } = preferencesRepository.read()
+  const zone = server?.timezone ?? timeZone
+  const today = dateInTimeZone(new Date(now), zone)
   const cutoff = now - (settings.notificationDays ?? 2) * 1440 * minute
   await withStorageLock(tasksStorageLock, () => {
     const tasks = new Map<string, Task>()
@@ -31,6 +36,7 @@ async function reconcile(now: number) {
     const readable = !taskRepository.readIssue()
     return notificationRepository.prune(item => isExpiredNotice(item, tasks, cutoff, taskActivity.finishedAt, readable))
   }).catch(() => undefined)
+  if (version !== workspaceVersion()) return now + minute
   const known = new Set(notificationRepository.read().map(({ id }) => id))
   const pending: Notice[] = []
   let nextCheck = now + minute
@@ -40,7 +46,7 @@ async function reconcile(now: number) {
       if (isBreak(task) || task.status === 'completed' || !isTime(task.startTime) || task.date < today) continue
       const id = taskReminderId(task)
       if (known.has(id)) continue
-      const start = instantForLocalTime(task.date, task.startTime, timeZone)
+      const start = instantForLocalTime(task.date, task.startTime, zone)
       if (start === null || start <= now) continue
       const remindAt = start - advance
       if (remindAt > now) {
@@ -55,7 +61,7 @@ async function reconcile(now: number) {
   }
 
   if (settings.cycleTransitions) {
-    const day = getDayTransitions(profile?.birthDate ?? planner?.birthDate, today)
+    const day = getDayTransitions(server?.birth_date ?? profile?.birthDate ?? planner?.birthDate, today)
     const first = day.cycles[0]
     const id = JSON.stringify(['cycle-day', today])
     const alreadyShown = notificationRepository.read().some(item => item.kind === 'cycle' && item.date === today)
@@ -69,6 +75,7 @@ async function reconcile(now: number) {
     const task = taskRepository.lookup(item.taskId)
     return task && !isBreak(task) && task.status !== 'completed' && taskReminderId(task) === item.id
   }))) : []
+  if (version !== workspaceVersion()) return nextCheck
   for (const item of added) {
     if (item.kind === 'task') showSystemReminder(item)
   }

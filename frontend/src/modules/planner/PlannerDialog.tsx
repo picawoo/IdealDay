@@ -1,3 +1,5 @@
+import { PendingButton } from '../../shared/ui/feedback/Feedback'
+import { readSession } from '../auth/session'
 import { useId, useRef, useState } from 'react'
 import { useUnsavedChanges } from '../../app/pwa/unsavedChanges'
 import { addDays, formatDate } from '../../shared/lib/calendar'
@@ -37,6 +39,7 @@ interface Preview {
   input: PlannerInput
   preferences: string
   snapshot: readonly TaskRecord[]
+  remote: string
   result: ReturnType<typeof buildPlan>
 }
 
@@ -63,7 +66,7 @@ export function PlannerDialog({ date, seed = [], single = false, onClose, onAppl
     const snapshot = taskRepository.read()
     const input = { date, now, entries: project(snapshot, date, addDays(date, 1)), timeZone, planning, chronotype, birthDate,
       windows: planner?.windows, transitionReserve: planner?.transitionReserve, mode: planner?.mode, tasks: candidates }
-    return { input, preferences: JSON.stringify(stored), snapshot, result: buildPlan(input) }
+    return { input, remote: JSON.stringify(readSession().profile), preferences: JSON.stringify(stored), snapshot, result: buildPlan(input) }
   }
   const original = taskRepository.query(date, addDays(date, 1))
   const dayEntries = getDayPlan(original, date, planning).entries
@@ -128,6 +131,7 @@ export function PlannerDialog({ date, seed = [], single = false, onClose, onAppl
   function apply() { void run(async () => {
     if (!preview || dirty || editing) return
     try {
+      if (preview.remote !== JSON.stringify(readSession().profile)) throw new StalePlanError()
       await taskRepository.applyPlan({
         snapshot: preview.snapshot,
         preferences: preview.preferences,
@@ -276,8 +280,8 @@ export function PlannerDialog({ date, seed = [], single = false, onClose, onAppl
         <div className={styles.actions}>
           <button type="button" className={secondary} onClick={onClose}>Отмена</button>
           <button type="button" className={secondary} disabled={!!editing} onClick={recalculate}>{preview ? 'Пересчитать оставшиеся' : 'Рассчитать план'}</button>
-          {preview && <button type="button" className={primary} onClick={apply}
-            disabled={dirty || !!editing || (!result?.placements.length && !rests.length)}>Применить план</button>}
+          {preview && <PendingButton pending={pending} pendingText="Применяем план…" type="button" className={primary} onClick={apply}
+            disabled={dirty || !!editing || (!result?.placements.length && !rests.length)}>Применить план</PendingButton>}
         </div>
         </div>
       </div>
