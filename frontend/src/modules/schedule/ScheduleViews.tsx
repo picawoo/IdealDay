@@ -126,7 +126,7 @@ function Timeline({ day: { plan, date }, taskOrigin, onMove, onBreak, onDropTask
 }
 
 export function DayTimeline({ day, ...actions }: CardActions & { day: CalendarDay }) {
-  const scale = createTimeScale(day.plan.start, day.plan.end)
+  const scale = createTimeScale(day.plan.start, day.plan.end, day.plan.entries)
   const layout = layoutTimeline(day.plan.entries, scale)
 
   return (
@@ -151,7 +151,7 @@ export function WeekCalendar({ days, selectedDate, today, onSelectDay, taskOrigi
   const criticalDays = days.filter((day) => day.critical).length
   const start = Math.min(...days.map(({ plan }) => plan.start))
   const end = Math.max(...days.map(({ plan }) => plan.end))
-  const scale = createTimeScale(start, end)
+  const scale = createTimeScale(start, end, days.flatMap(({ plan }) => plan.entries))
   const layouts = days.map(({ plan }) => layoutTimeline(plan.entries, scale))
   const height = Math.max(...layouts.map((layout) => layout.height))
   const columns = layouts.map(({ minWidth }) => `minmax(${minWidth}px, 1fr)`)

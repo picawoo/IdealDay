@@ -32,7 +32,7 @@ export function SessionNotice() {
       })
     }}>
       <label>Email аккаунта<input type="email" autoComplete="username" value={account.email} readOnly /></label>
-      <PasswordField eye autoComplete="current-password" required value={password}
+      <PasswordField autoComplete="current-password" required value={password}
         onChange={event => setPassword(event.target.value)} />
       <PendingButton className={styles.submit} type="submit" pending={pending} pendingText="Входим…">Войти снова</PendingButton>
     </form>

@@ -45,9 +45,11 @@ test('reported adjacent pairs use full width and genuinely overlapping cards hav
   const entries = [task('dinner', '22:52', 20), task('walk', '23:18', 30), task('pear', '18:30', 5), task('gym', '18:50', 120)]
   function slots(tasks) {
     const plan = getDayPlan(tasks, date, night)
-    return layoutTimeline(plan.entries, createTimeScale(plan.start, plan.end)).slots
+    return layoutTimeline(plan.entries, createTimeScale(plan.start, plan.end, plan.entries)).slots
   }
-  assert.ok(slots(entries).every(s => s.lanes === 1 && s.end - s.start >= 48))
+  assert.deepEqual(slots(entries).map(s => [s.lanes, s.end - s.start]), [
+    [1, 24], [1, 288], [1, 48], [1, 72],
+  ])
   const crowded = slots([...entries, task('overlap', '18:52', 10)])
   assert.ok(crowded.filter(s => ['gym', 'overlap'].includes(s.segment.entry.id)).every(s => s.lanes === 2 && s.segment.conflict))
 })

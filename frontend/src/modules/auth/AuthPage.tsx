@@ -4,7 +4,7 @@ import { useUnsavedChanges } from '../../app/pwa/unsavedChanges'
 import { paths } from '../../app/router/paths'
 import { apiMessage } from '../../shared/api/client'
 import { usePendingAction } from '../../shared/lib/usePendingAction'
-import { FormError, PendingButton, Skeleton } from '../../shared/ui/feedback/Feedback'
+import { FormError, PendingButton } from '../../shared/ui/feedback/Feedback'
 import { RhythmHeader } from '../biorhythms/RhythmControls'
 import { register, signIn, useSession } from './session'
 import { PasswordField } from './PasswordField'
@@ -73,19 +73,21 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
         <PasswordField autoComplete={registration ? 'new-password' : 'current-password'}
           hint={registration ? 'От 8 до 128 символов.' : undefined} minLength={registration ? 8 : undefined}
           maxLength={128} required value={password} onChange={event => setPassword(event.target.value)} />
-        {registration && <label>Подтвердите пароль
-          <input type="password" autoComplete="new-password" maxLength={128} required value={confirmation}
-            onChange={event => setConfirmation(event.target.value)} />
-        </label>}
-        <FormError>{error}</FormError>
+        {registration && <PasswordField label="Подтвердите пароль" autoComplete="new-password" maxLength={128}
+          required value={confirmation} onChange={event => setConfirmation(event.target.value)} />}
+        <div className={styles.message}><FormError>{error}</FormError></div>
         <PendingButton className={styles.submit} type="submit" pending={pending}
           pendingText={registration ? 'Создаём аккаунт…' : 'Входим…'}>
           {registration ? 'Создать аккаунт' : 'Войти в аккаунт'}
         </PendingButton>
-        {pending && <Skeleton label="Подключаемся к аккаунту" />}
         <div className={styles.links}>
-          <Link to={registration ? paths.login : paths.register}>{registration ? 'Уже есть аккаунт? Войти' : 'Зарегистрироваться'}</Link>
-          {!session.account && <Link to={paths.dashboard}>Продолжить без аккаунта</Link>}
+          <span>{registration ? 'Уже есть аккаунт?' : 'Нет аккаунта?'}{' '}
+            <Link to={registration ? paths.login : paths.register}>{registration ? 'Войти' : 'Зарегистрироваться'}</Link>
+          </span>
+          {!session.account && <>
+            <span className={styles.separator}>или</span>
+            <Link className={styles.guest} to={paths.dashboard}>Продолжить без аккаунта</Link>
+          </>}
         </div>
       </form>
     </div>

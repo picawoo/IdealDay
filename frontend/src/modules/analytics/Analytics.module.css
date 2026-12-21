@@ -8,9 +8,9 @@
 .metrics > div { min-block-size: 122px; gap: 7px; padding: var(--space-card); background: var(--color-surface); }
 .metrics dt { order: 1; color: var(--color-text-muted); font-size: 12px; }
 .metrics dd { color: var(--color-accent-text); font-size: 28px; font-weight: var(--weight-extra-bold); overflow-wrap: anywhere; }
-.metrics > :nth-child(2) dd { color: var(--color-intellectual); }
-.metrics > :nth-child(3) dd { color: var(--color-emotional); }
-.metrics > :nth-child(4) dd { color: var(--color-physical); }
+.metrics > :nth-child(2) dd { color: var(--color-intellectual-text); }
+.metrics > :nth-child(3) dd { color: var(--color-emotional-text); }
+.metrics > :nth-child(4) dd { color: var(--color-physical-text); }
 
 .week { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-section); }
 .load, .observations, .distribution {

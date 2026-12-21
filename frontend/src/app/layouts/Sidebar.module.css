@@ -99,12 +99,40 @@
   align-items: center;
   gap: var(--space-sidebar-gap);
   min-block-size: 60px;
-  margin-block-start: auto;
   color: var(--color-text);
   text-decoration: none;
 }
 
+.accountPanel {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  margin-block-start: auto;
+}
+
+.login, .signedIn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 44px;
+  text-align: center;
+  font-size: var(--text-control);
+  font-weight: var(--weight-bold);
+}
+
+.login {
+  background: var(--color-accent);
+  color: var(--color-surface);
+  border-radius: var(--radius-control);
+  text-decoration: none;
+}
+
+.login:hover { background: var(--color-accent-text); }
+.signedIn { color: var(--color-physical-text); font-size: 13px; }
 .accountText {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   display: grid;
   gap: 2px;
   font-size: 12px;

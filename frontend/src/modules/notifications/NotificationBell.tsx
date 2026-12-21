@@ -64,7 +64,6 @@ function NotificationDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <TaskDialog title="Уведомления" onClose={onClose} className={styles.dialog} hideCloseButton>
-      <p>Всё, что помогает не забыть важное.</p>
       {items.length === 0 ? <EmptyState title="Пока нет уведомлений" /> : (
         <ul className={styles.history} aria-label="История уведомлений" tabIndex={0}>
           {rows.map((row) => (

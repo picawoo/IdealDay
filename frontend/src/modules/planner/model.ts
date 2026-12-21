@@ -4,6 +4,7 @@ import { dateAndTime, getDayPlan, planningInterval, timelineRange } from '../sch
 import { addDays, dateInTimeZone, timeInTimeZone } from '../../shared/lib/calendar.ts'
 import type { Chronotype, PlanningHours } from '../settings/preferences.ts'
 import { isBreak } from '../tasks/model.ts'
+import { taskTypes } from '../tasks/model.ts'
 import type { ScheduleEntry, TaskDraft, TaskType } from '../tasks/model.ts'
 import { dayOffset, intersects, toInterval } from '../tasks/timeIntervals.ts'
 import type { Interval } from '../tasks/timeIntervals.ts'
@@ -16,7 +17,7 @@ export interface PlannerInput {
   now: number
   timeZone: string
   planning: PlanningHours
-  chronotype: Chronotype
+  chronotype?: Chronotype
   birthDate?: string
   windows?: PreferredWindows
   transitionReserve?: boolean
@@ -79,9 +80,9 @@ export function buildPlan(input: PlannerInput) {
     return at !== null && end !== null && at > input.now && end - at === (slot.end - slot.start) * 60_000
   }
   function phase(task: PlanningTask, day: number) { return phases[day][phaseIndex[task.type]] ?? 0 }
-  const windowsByType = Object.fromEntries(Object.keys(preferredWindows[chronotype]).map(key => {
+  const windowsByType = Object.fromEntries(Object.keys(taskTypes).map(key => {
     const type = key as TaskType
-    const windows = input.windows?.[type] ?? preferredWindows[chronotype][type]
+    const windows = input.windows?.[type] ?? (chronotype ? preferredWindows[chronotype][type] : [])
     return [type, windows.flatMap(w => {
       const interval = windowMinutes(w)
       return [-1440, 0, 1440].map(shift => ({ start: interval.start + shift, end: interval.end + shift }))

@@ -132,8 +132,21 @@
 .slot { z-index: 3; container-type: inline-size; }
 .slot[data-gutter='true'] { padding-inline-end: 4px; }
 .slot > .card { block-size: 100%; }
-.slot[data-compact='true'][data-point='false'] .cardLink { display: grid; align-content: center; grid-template-columns: minmax(0, 1fr); }
+.slot[data-compact='true'][data-point='false'] .cardLink {
+  display: grid;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 0;
+  padding-inline: 8px 34px;
+}
 .slot[data-compact='true'][data-point='false'] .cardDetails { display: none; }
+.slot[data-compact='true'] .card { border-radius: 7px; }
+.slot[data-compact='true'] .handle { block-size: min(100%, 24px); }
+.slot[data-compact='true'] .cardHeading { gap: 6px; align-items: center; }
+.slot[data-compact='true'] strong { margin-inline-end: 0; }
+.slot[data-compact='true'] .cardTitle { flex: 1; }
+.slot[data-compact='true'] .card[data-type='break'] { padding-block: 0; }
+.slot > .card:focus-visible { outline-offset: -2px; }
 .slot[data-point='true'] .cardDetails { font-size: 11px; line-height: 12px; }
 
 .freeSlot {
@@ -200,9 +213,17 @@
 }
 
 @container (max-width: 220px) {
-  .slot .cardHeading { display: grid; grid-template-rows: 20px 16px; gap: 0; }
-  .slot .cardTime { padding-inline-end: 26px; font-size: 11px; white-space: nowrap; }
-  .slot .cardLink { padding-inline: 6px; }
+  .slot[data-compact='false'] .cardHeading, .slot[data-point='true'] .cardHeading {
+    display: grid;
+    grid-template-rows: 20px 16px;
+    gap: 0;
+  }
+  .slot .cardTime { font-size: 11px; white-space: nowrap; }
+  .slot[data-compact='false'] .cardTime, .slot[data-point='true'] .cardTime { padding-inline-end: 26px; }
+  .slot[data-compact='false'] .cardLink, .slot[data-point='true'] .cardLink { padding-inline: 6px; }
+  .slot[data-compact='true'][data-point='false'] .cardLink { padding-inline: 4px 26px; }
+  .slot[data-compact='true'] .card[data-type='break'] { padding-inline: 5px; }
+  .slot[data-compact='true'] .cardHeading { gap: 4px; font-size: 12px; }
   .slot .handle { inline-size: 24px; block-size: 24px; }
   .slot[data-point='true'] .cardHeading { grid-template-rows: repeat(2, 16px); }
   .slot[data-point='true'] .handle { block-size: 20px; }

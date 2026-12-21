@@ -24,15 +24,20 @@ const types: Record<TaskType, { title: string; examples: string; icon: string }>
   routine: { title: 'Рутинные', examples: 'Уборка, покупки, домашние дела', icon: routineIcon },
 }
 
-export function PlannerPreferencesFields({ value, onChange }: { value: PlannerPreferences; onChange: (value: PlannerPreferences) => void }) {
+export function PlannerPreferencesFields({ value, onChange, hasChronotype, hasBirthDate }: {
+  hasBirthDate: boolean
+  hasChronotype: boolean
+  value: PlannerPreferences
+  onChange: (value: PlannerPreferences) => void
+}) {
   const mode = value.mode ?? defaultPlanningMode
   return <section className={styles.section}>
     <Select label="Стиль планирования" options={modes} value={mode} onChange={mode => onChange({ ...value, mode })} />
     <p className={styles.planningHint}>{modeDescriptions[mode]}</p>
-    <label className={styles.check}><input type="checkbox" checked={!!value.transitionReserve}
+    {hasBirthDate && <label className={styles.check}><input type="checkbox" checked={!!value.transitionReserve}
       onChange={event => onChange({ ...value, transitionReserve: event.currentTarget.checked })} />
       Оставлять 15 минут резерва в дни переходов модели
-    </label>
+    </label>}
     <h3>Удобное время для разных задач</h3>
     <p className={styles.planningHint}>Укажите, в какое время вам удобнее заниматься определёнными делами. Планировщик будет стараться размещать задачи в этих интервалах.</p>
     <div className={styles.windowList}>
@@ -49,7 +54,7 @@ export function PlannerPreferencesFields({ value, onChange }: { value: PlannerPr
             <span className={styles.windowDescription}>
               <strong>{title}</strong>
               <span>{examples}</span>
-              {!window && <span>Автоматически, по хронотипу</span>}
+              {!window && <span>{hasChronotype ? 'Автоматически, по хронотипу' : 'По свободному времени'}</span>}
             </span>
             <span className={switchStyles.switch}>
               <input type="checkbox" role="switch" checked={!!window} aria-label={'Свой интервал: ' + title} onChange={event => {

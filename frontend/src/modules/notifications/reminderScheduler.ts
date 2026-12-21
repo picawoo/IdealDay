@@ -23,7 +23,7 @@ const advance = 15 * minute
 async function reconcile(now: number) {
   const version = workspaceVersion()
   const server = readSession().profile
-  const { profile, planner, settings = defaultSettings, timeZone = server?.timezone ?? defaultTimeZone } = preferencesRepository.read()
+  const { profile, guestProfile, planner, settings = defaultSettings, timeZone = server?.timezone ?? defaultTimeZone } = preferencesRepository.read()
   const zone = server?.timezone ?? timeZone
   const today = dateInTimeZone(new Date(now), zone)
   const cutoff = now - (settings.notificationDays ?? 2) * 1440 * minute
@@ -61,7 +61,7 @@ async function reconcile(now: number) {
   }
 
   if (settings.cycleTransitions) {
-    const day = getDayTransitions(server?.birth_date ?? profile?.birthDate ?? planner?.birthDate, today)
+    const day = getDayTransitions(server?.birth_date ?? guestProfile?.birthDate ?? profile?.birthDate ?? planner?.birthDate, today)
     const first = day.cycles[0]
     const id = JSON.stringify(['cycle-day', today])
     const alreadyShown = notificationRepository.read().some(item => item.kind === 'cycle' && item.date === today)

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { apiMessage } from '../../shared/api/client'
+import { profileSaveError } from '../../shared/api/client'
 import { requireWorkspace, workspaceVersion } from '../../shared/lib/workspace'
 import { FormError, PendingButton } from '../../shared/ui/feedback/Feedback'
 import { signOut, updateServerProfile, useSession } from '../auth/session'
@@ -22,6 +22,7 @@ import { isPlannerPreferences, isPlanning, notificationDays } from './preference
 import type { LocalSettings, NotificationDays } from './preferences'
 import { PlannerPreferencesFields } from '../planner/PlannerPreferencesFields'
 import type { PlannerPreferences } from './preferences'
+import { ProfileAvatar } from '../profile/ProfileAvatar'
 import styles from './Preferences.module.css'
 
 const notifications = [
@@ -34,7 +35,7 @@ export function SettingsPage() {
   const session = useSession()
   const navigate = useNavigate()
   const install = useInstallPrompt()
-  const { settings, timeZone, planning, planner } = usePreferences()
+  const { profile, settings, timeZone, planning, planner, chronotype, birthDate } = usePreferences()
   const [plannerChanges, setPlannerChanges] = useState<PlannerPreferences>()
   const { pending, run } = usePendingAction()
   const [wakeTime, setWakeTime] = useState<string>()
@@ -71,7 +72,7 @@ export function SettingsPage() {
       setError('')
       setSaved(true)
     } catch (failure) {
-      setError(apiMessage(failure))
+      setError(profileSaveError(failure))
     }
   }) }
 
@@ -112,27 +113,48 @@ export function SettingsPage() {
             </div>
             <p className={styles.muted}>Время для планирования: {isPlanning(hours) ? durationLabel(range.end - range.start) : '—'}{range.end >= 1440 && isPlanning(hours) ? ' · до следующего дня' : ''}. Эти настройки задают основной диапазон расписания.</p>
           </section>
-          <PlannerPreferencesFields value={plannerChanges ?? planner ?? {}} onChange={setPlannerChanges} />
+          <PlannerPreferencesFields hasBirthDate={!!birthDate} hasChronotype={!!chronotype} value={plannerChanges ?? planner ?? {}} onChange={setPlannerChanges} />
           <div className={styles.timeZone}>
             <TimeZoneField value={selectedTimeZone} onChange={setZone} />
           </div>
-          <section className={styles.account}>
-            <h3>Аккаунт</h3>
-            <div className={styles.accountActions}>
-              <button className={styles.secondary} type="button" disabled>Изменить пароль</button>
-              {session.account ? <button className={styles.button} type="button" onClick={() => {
-                if (!window.confirm('Выйти из аккаунта? Несохранённые изменения будут сброшены.')) return
-                signOut()
-                navigate(paths.dashboard, { replace: true })
-              }}>Выйти из аккаунта</button> : <Link className={styles.button} to={paths.login}>Войти в аккаунт</Link>}
-              <button className={styles.danger} type="button" disabled>Удалить аккаунт</button>
-            </div>
-          </section>
           <FormError>{error}</FormError>
-          <div className={styles.settingsFooter}>
-            <PendingButton className={styles.save} type="submit" pending={pending} pendingText="Сохраняем настройки…">Сохранить настройки</PendingButton>
-          </div>
+          <PendingButton className={styles.save} type="submit" pending={pending} pendingText="Сохраняем настройки…">Сохранить настройки</PendingButton>
         </form>
+        <section className={styles.accountCard} inert={pending} aria-label="Аккаунт">
+          <h2>Аккаунт</h2>
+          <div className={styles.owner}>
+            <ProfileAvatar src={profile.avatar} />
+            <div>
+              <strong>{profile.name || session.account?.email || 'Гость'}</strong>
+              {session.account && profile.name && <p className={styles.muted}>{session.account.email}</p>}
+              {!session.account && <p className={styles.muted}>Войдите в аккаунт, чтобы открыть личный профиль.</p>}
+            </div>
+            {session.account && !session.expired && <svg viewBox="0 0 24 24" aria-label="Вход выполнен" role="img">
+              <circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" />
+            </svg>}
+          </div>
+          {session.account ? <>
+            <div className={styles.accountRow}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8" r="5" /><path d="m12 12-9 9v-4l2-2h3v-3h2l2-2" /></svg>
+              <span>Изменить пароль<small>Сервис пока не поддерживает это действие</small></span>
+              <LockIcon />
+            </div>
+            <button type="button" className={styles.accountRow} onClick={() => {
+              if (!window.confirm('Выйти из аккаунта? Несохранённые изменения будут сброшены.')) return
+              signOut()
+              navigate(paths.dashboard, { replace: true })
+            }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6M9 12h12m-5-5 5 5-5 5" /></svg>
+              <span>Выйти из аккаунта<small>Локальные данные сохранятся в этом браузере</small></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+            <div className={styles.accountRow}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7" /></svg>
+              <span>Удалить аккаунт<small>Сервис пока не поддерживает это действие</small></span>
+              <LockIcon />
+            </div>
+          </> : <Link className={styles.primary} to={paths.login}>Войти в аккаунт</Link>}
+        </section>
         <aside className={styles.aside}>
           <h2>Ваши данные —<br />под вашим контролем</h2>
           <p>Дата рождения используется в формуле циклов. Хронотип — для удобных временных окон.</p>
@@ -147,4 +169,10 @@ export function SettingsPage() {
       {saved && <SaveConfirmation title="Настройки сохранены" onClose={() => setSaved(false)} />}
     </div>
   )
+}
+
+function LockIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" />
+  </svg>
 }

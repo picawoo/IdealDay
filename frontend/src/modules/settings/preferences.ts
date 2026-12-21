@@ -1,5 +1,4 @@
 import { parseDate } from '../../shared/lib/calendar.ts'
-import { demoProfile } from '../profile/demoProfile.ts'
 import { planningModes } from '../planner/config.ts'
 import type { PlanningMode, PreferredWindows } from '../planner/config.ts'
 import { isTaskType } from '../tasks/model.ts'
@@ -63,28 +62,47 @@ export function isPlannerPreferences(value: unknown): value is PlannerPreference
 
 export interface SavedPreferences {
   profile?: LocalProfile
+  guestProfile?: GuestFields
   settings?: LocalSettings
   timeZone?: string
   planning?: PlanningHours
   planner?: PlannerPreferences
 }
 
-export const defaultProfile: LocalProfile = {
-  name: demoProfile.name,
-  email: 'anna@example.com',
-  birthDate: demoProfile.birthDate,
-  chronotype: 'lark',
-  wakeTime: defaultPlanning.wakeTime,
-  avatar: null,
+export type ProfileFields = Omit<LocalProfile, 'chronotype'> & { chronotype: Chronotype | '' }
+export type GuestFields = Partial<Omit<ProfileFields, 'wakeTime'>>
+
+export const defaultTimeZone = 'Europe/Moscow'
+
+export function localProfile(saved: SavedPreferences): ProfileFields {
+  return {
+    name: '', email: '', avatar: null, wakeTime: defaultPlanning.wakeTime,
+    birthDate: saved.planner?.birthDate ?? '', chronotype: saved.planner?.chronotype ?? '',
+    ...saved.profile, ...saved.guestProfile,
+  }
 }
 
-export const defaultTimeZone = demoProfile.timeZone
+export function isGuestProfile(value: unknown): value is GuestFields {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const fields = value as GuestFields
+  if (Object.keys(fields).some(key => !['name', 'email', 'avatar', 'birthDate', 'chronotype'].includes(key))) return false
+  return (fields.name === undefined || typeof fields.name === 'string')
+    && (fields.email === undefined || fields.email === '' || validEmail(fields.email))
+    && (fields.birthDate === undefined || fields.birthDate === '' || typeof fields.birthDate === 'string' && parseDate(fields.birthDate) !== null)
+    && (fields.chronotype === undefined || fields.chronotype === '' || typeof fields.chronotype === 'string' && Object.hasOwn(chronotypes, fields.chronotype))
+    && (fields.avatar === undefined || validAvatar(fields.avatar))
+}
 
 export const defaultSettings: LocalSettings = {
   language: 'ru',
   taskReminders: true,
   cycleTransitions: true,
   weeklyEmail: false,
+}
+
+export function browserTimeZone() {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  return zone && isTimeZone(zone) ? zone : undefined
 }
 
 export function isTimeZone(value: unknown): value is string {
@@ -97,15 +115,23 @@ export function isTimeZone(value: unknown): value is string {
   }
 }
 
+function validEmail(value: unknown) {
+  return typeof value === 'string' && /^[^\s@]+@[^\s@]+$/.test(value)
+}
+
+function validAvatar(value: unknown) {
+  return value === null || (typeof value === 'string' && /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value))
+}
+
 export function isProfile(value: unknown): value is LocalProfile {
   if (!value || typeof value !== 'object') return false
   const profile = value as Partial<LocalProfile>
   return typeof profile.name === 'string' && Boolean(profile.name.trim())
-    && typeof profile.email === 'string' && /^[^\s@]+@[^\s@]+$/.test(profile.email)
+    && validEmail(profile.email)
     && typeof profile.birthDate === 'string' && parseDate(profile.birthDate) !== null
     && typeof profile.chronotype === 'string' && Object.hasOwn(chronotypes, profile.chronotype)
     && isTime(profile.wakeTime)
-    && (profile.avatar === null || (typeof profile.avatar === 'string' && /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(profile.avatar)))
+    && validAvatar(profile.avatar)
 }
 
 export function isSettings(value: unknown): value is LocalSettings {

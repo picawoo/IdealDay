@@ -283,7 +283,7 @@
 }
 
 .advice { background: #eee9fd; }
-.gentleAdvice { align-self: start; background: #fff8ef; }
+.gentleAdvice { align-self: start; background: var(--color-accent-soft); }
 .criticalNotice {
   background: #fff2e4;
   color: var(--color-routine-text);
@@ -357,14 +357,7 @@
 
 .taskName { display: flex; align-items: center; gap: 16px; font-weight: var(--weight-semi-bold); }
 .taskName:where(a) { color: var(--color-text); overflow-wrap: anywhere; }
-.demoPlanHeading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  color: var(--color-text-muted);
-  margin: 8px 0 0;
-}
+
 .taskName input { margin: 0; width: 18px; height: 18px; accent-color: var(--color-accent); }
 .taskCategory { color: var(--color-intellectual-text); }
 .taskCategory[data-category='Физическая'] { color: var(--color-physical-text); }
@@ -409,6 +402,17 @@
 
 .calendarHelp span { display: grid; place-items: center; inline-size: 18px; block-size: 18px; border-radius: 50%; background: var(--color-accent-soft); color: var(--color-accent-text); font-weight: var(--weight-extra-bold); }
 .calendarHelp:hover { box-shadow: inset 0 0 0 1px var(--color-accent); }
+.calendarDialog button.confirm {
+  inline-size: 100%;
+  min-block-size: var(--size-button);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-surface);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
 .calendarDialog p { margin: 0; }
 .calendarDialogList { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .calendarDialogList li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-radius: var(--radius-control); }
@@ -474,4 +478,10 @@
   .cycle { min-block-size: 0; padding: 12px; gap: 4px; }
   .cycle strong { font-size: 26px; }
   .cycleDetails { align-self: start; min-block-size: 44px; }
+}
+@media (max-width: 480px) {
+  .phaseGuide { grid-template-columns: minmax(0, 1fr); }
+  .calendarDialog > div { padding: 18px; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .calendarDialog h2 { font-size: 19px; }
+  .calendarDialog { overflow-wrap: anywhere; }
 }

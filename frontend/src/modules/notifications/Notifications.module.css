@@ -12,7 +12,7 @@
 }
 
 .dialog:modal {
-  inline-size: min(600px, calc(100vw - 64px));
+  inline-size: min(600px, calc(100vw - 24px));
   max-block-size: min(88dvh, calc(100dvh - 32px));
   overflow: hidden;
   box-shadow: 0 16px 60px rgb(37 35 68 / .13);
@@ -20,7 +20,11 @@
 }
 
 .dialog:modal::backdrop { background: rgb(37 35 68 / .24); }
+.dialog h2 { font-size: clamp(18px, 4vw, 21px); overflow-wrap: anywhere; inline-size: 100%; text-align: center; }
 .dialog > div {
+  min-inline-size: 0;
+  padding: clamp(14px, 3vw, 24px);
+  gap: 14px;
   display: flex;
   flex-direction: column;
   max-block-size: inherit;
@@ -28,6 +32,7 @@
 .dialog > div > :not(.history) { flex: none; }
 .dialog :is(h2, p) { margin: 0; }
 
+.history:focus-visible { outline-offset: -3px; border-radius: var(--radius-control); }
 .history {
   display: flex;
   flex-direction: column;
@@ -88,6 +93,12 @@
   font-weight: var(--weight-bold);
 }
 
+.dialog a.action {
+  color: var(--color-accent-text);
+  border: 1px solid var(--color-field-border);
+  padding: 8px 12px;
+  min-block-size: 44px;
+}
 .action:hover { background: var(--color-background); }
 .openTask { color: var(--color-accent-text); }
 

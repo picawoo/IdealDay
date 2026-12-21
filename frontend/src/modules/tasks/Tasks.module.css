@@ -252,17 +252,9 @@
   font-weight: var(--weight-regular);
 }
 
-.description {
-  padding: 16px;
-  border-radius: var(--radius-card);
-  background: #f8f7fc;
-}
-
 .description textarea {
-  min-block-size: 64px;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  min-block-size: 104px;
+  padding-block: 12px;
   resize: vertical;
 }
 

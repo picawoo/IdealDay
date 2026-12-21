@@ -23,6 +23,12 @@ export function apiMessage(error: unknown) {
   }
 }
 
+// SessionNotice owns expired-session feedback and unmounts it on successful sign-in.
+// Keep only errors that still belong to the edited form.
+export function profileSaveError(error: unknown) {
+  return error instanceof ApiError && error.status === 401 ? '' : apiMessage(error)
+}
+
 export async function apiRequest<T>(path: string, options: {
   method?: 'GET' | 'POST' | 'PUT'
   body?: object
@@ -38,7 +44,7 @@ export async function apiRequest<T>(path: string, options: {
   try {
     const timeout = AbortSignal.timeout(15000)
     response = await fetch('/api/v1' + path, {
-      method, headers, body: body && (form ? body : JSON.stringify(body)), cache: 'no-store',
+      method, headers, body: body && (form ? body : JSON.stringify(body)), cache: 'no-store', redirect: 'error',
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
   } catch (error) {
