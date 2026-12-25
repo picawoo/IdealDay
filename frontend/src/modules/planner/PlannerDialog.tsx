@@ -1,6 +1,8 @@
+import { PendingButton } from '../../shared/ui/feedback/Feedback'
+import { readSession } from '../auth/session'
 import { useId, useRef, useState } from 'react'
 import { useUnsavedChanges } from '../../app/pwa/unsavedChanges'
-import { addDays, formatDate } from '../../shared/lib/calendar'
+import { addDays, dateInTimeZone, formatDate } from '../../shared/lib/calendar'
 import { usePendingAction } from '../../shared/lib/usePendingAction'
 import { Select } from '../../shared/ui/pickers/Select'
 import { TimePicker } from '../../shared/ui/pickers/TimePicker'
@@ -37,6 +39,7 @@ interface Preview {
   input: PlannerInput
   preferences: string
   snapshot: readonly TaskRecord[]
+  remote: string
   result: ReturnType<typeof buildPlan>
 }
 
@@ -45,7 +48,7 @@ export function PlannerDialog({ date, seed = [], single = false, onClose, onAppl
 }) {
   const editId = useId()
   const previewHeading = useRef<HTMLHeadingElement>(null)
-  const { planning, timeZone, birthDate } = usePreferences()
+  const { planning, timeZone, birthDate, chronotype } = usePreferences()
   const [tasks, setTasks] = useState<PlanningTask[]>(() => seed.length ? [...seed] : [emptyTask()])
   const [selected, setSelected] = useState<string[]>([])
   const [preview, setPreview] = useState<Preview | null>(() => single ? calculate([...seed], Date.now()) : null)
@@ -63,7 +66,7 @@ export function PlannerDialog({ date, seed = [], single = false, onClose, onAppl
     const snapshot = taskRepository.read()
     const input = { date, now, entries: project(snapshot, date, addDays(date, 1)), timeZone, planning, chronotype, birthDate,
       windows: planner?.windows, transitionReserve: planner?.transitionReserve, mode: planner?.mode, tasks: candidates }
-    return { input, preferences: JSON.stringify(stored), snapshot, result: buildPlan(input) }
+    return { input, remote: JSON.stringify(readSession().profile), preferences: JSON.stringify(stored), snapshot, result: buildPlan(input) }
   }
   const original = taskRepository.query(date, addDays(date, 1))
   const dayEntries = getDayPlan(original, date, planning).entries
@@ -128,6 +131,7 @@ export function PlannerDialog({ date, seed = [], single = false, onClose, onAppl
   function apply() { void run(async () => {
     if (!preview || dirty || editing) return
     try {
+      if (preview.remote !== JSON.stringify(readSession().profile)) throw new StalePlanError()
       await taskRepository.applyPlan({
         snapshot: preview.snapshot,
         preferences: preview.preferences,
@@ -175,8 +179,8 @@ export function PlannerDialog({ date, seed = [], single = false, onClose, onAppl
     <TaskDialog title="План дня" className={styles.dialog} onClose={() => { if (!pending) onClose() }}>
       <div className={styles.body} inert={pending}>
         <div className={styles.scroll} tabIndex={0} role="region" aria-label="Содержимое плана">
-        <p className={styles.intro}>{formatDate(date, { dateStyle: 'long' })} · Окна по хронотипу и предпочтениям.</p>
-        {!birthDate && <p>Для учёта фаз укажите дату рождения в профиле или в быстром старте.</p>}
+        <p className={styles.intro}>{formatDate(date, { dateStyle: 'long' })} · {chronotype ? 'Окна по хронотипу и предпочтениям.' : 'Учитываем свободное время и ваши настройки.'}</p>
+        {!birthDate && <p>Дата рождения необязательна. Без неё план составляется без учёта фаз.</p>}
         {!single && <section className={styles.section}>
           <h3>Новые задачи</h3>
           {tasks.map((task, index) => <div className={styles.taskInput} key={task.id}>
@@ -216,11 +220,13 @@ export function PlannerDialog({ date, seed = [], single = false, onClose, onAppl
         </section>}
         {result && <section className={styles.section} aria-label="Предпросмотр плана">
           <h3 ref={previewHeading} className={styles.previewHeading} tabIndex={-1}>Предложенное расписание</h3>
+          {date === dateInTimeZone(new Date(preview.input.now), preview.input.timeZone) &&
+            <p>При планировании сегодняшнего дня учитывается только оставшееся время.</p>}
           <dl className={styles.metrics}>
             <div><dt>Период</dt><dd>{timelineRange(result.plan.window.start, result.plan.window.end)}</dd></div>
             <div><dt>Новые назначения</dt><dd>{durationLabel(result.placements.reduce((sum, item) => sum + (item.task.duration ?? 0), 0))}</dd></div>
             <div><dt>Занято задачами</dt><dd>{durationLabel(result.plan.taskMinutes)}</dd></div>
-            <div><dt>Свободно</dt><dd>{durationLabel(result.plan.freeMinutes - rests.length * loadRules.breakMinutes)}</dd></div>
+            <div><dt>Свободно за весь период</dt><dd>{durationLabel(result.plan.freeMinutes - rests.length * loadRules.breakMinutes)}</dd></div>
           </dl>
           {dirty && <p>Состав черновика изменился. Пересчитайте план.</p>}
           <ul className={styles.placements}>{result.placements.map(item => {
@@ -276,8 +282,8 @@ export function PlannerDialog({ date, seed = [], single = false, onClose, onAppl
         <div className={styles.actions}>
           <button type="button" className={secondary} onClick={onClose}>Отмена</button>
           <button type="button" className={secondary} disabled={!!editing} onClick={recalculate}>{preview ? 'Пересчитать оставшиеся' : 'Рассчитать план'}</button>
-          {preview && <button type="button" className={primary} onClick={apply}
-            disabled={dirty || !!editing || (!result?.placements.length && !rests.length)}>Применить план</button>}
+          {preview && <PendingButton pending={pending} pendingText="Применяем план…" type="button" className={primary} onClick={apply}
+            disabled={dirty || !!editing || (!result?.placements.length && !rests.length)}>Применить план</PendingButton>}
         </div>
         </div>
       </div>

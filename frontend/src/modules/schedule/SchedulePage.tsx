@@ -27,7 +27,7 @@ type Modal = { type: 'move'; task: Task; date: string; time: string } | { type: 
 
 export function SchedulePage() {
   const [params, setParams] = useSearchParams()
-  const { profile, timeZone, planning } = usePreferences()
+  const { birthDate, timeZone, planning } = usePreferences()
   const [plannerOpen, setPlannerOpen] = useState(false)
   const [modal, setModal] = useState<Modal | null>(null)
   const { pending, run } = usePendingAction()
@@ -44,7 +44,7 @@ export function SchedulePage() {
     date: day,
     plan: getDayPlan(entries, day, planning),
     unscheduled: entries.filter((entry): entry is Task => !isBreak(entry) && !entry.startTime && entry.date === day),
-    critical: getDayTransitions(profile.birthDate, day).count > 0,
+    critical: getDayTransitions(birthDate, day).count > 0,
   }))
   const selected = days.find((day) => day.date === date) ?? days[0]
   const plan = selected.plan
@@ -59,7 +59,7 @@ export function SchedulePage() {
   })
   const weekLabel = fromLabel + (sameMonth ? '–' : ' — ') + formatDate(last, { day: 'numeric', month: 'long', year: 'numeric' }).replace(/ г\.$/, '')
   const hasConflicts = days.some((day) => day.plan.entries.some(({ conflict }) => conflict))
-  const followingTransition = view === 'day' ? upcomingTransitions(profile.birthDate, date)[0] : undefined
+  const followingTransition = birthDate && view === 'day' ? upcomingTransitions(birthDate, date)[0] : undefined
 
   function select(nextDate: string, nextView = view) {
     if (!parseDate(nextDate)) return
@@ -143,7 +143,7 @@ export function SchedulePage() {
             </dl>
             <section className={styles.smartPlan}>
               <h3><span aria-hidden="true">✧</span> Ваш идеальный день</h3>
-              <p>Подберите удобное время для задач с учётом ваших предпочтений и хронотипа.</p>
+              <p>Подберите время для задач с учётом свободных интервалов и ваших настроек.</p>
               {view === 'week' && <p>План на {shortDate}</p>}
               <button className={styles.primary} type="button" onClick={() => setPlannerOpen(true)}>Составить план дня</button>
             </section>

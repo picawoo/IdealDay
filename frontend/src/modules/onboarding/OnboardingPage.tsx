@@ -6,24 +6,29 @@ import { usePendingAction } from '../../shared/lib/usePendingAction'
 import { DatePicker } from '../../shared/ui/pickers/DatePicker'
 import { Select } from '../../shared/ui/pickers/Select'
 import { TimePicker } from '../../shared/ui/pickers/TimePicker'
+import { PlannerPreferencesFields } from '../planner/PlannerPreferencesFields'
 import { PlannerDialog } from '../planner/PlannerDialog'
 import styles from '../planner/Planner.module.css'
 import taskStyles from '../tasks/Tasks.module.css'
 import { planningDate, planningInterval } from '../schedule/dayPlan'
-import { chronotypes, isPlanning } from '../settings/preferences'
-import type { Chronotype } from '../settings/preferences'
+import { chronotypes, isPlanning, isPlannerPreferences } from '../settings/preferences'
+import type { Chronotype, PlannerPreferences } from '../settings/preferences'
 import { preferencesRepository } from '../settings/preferencesRepository'
 import { timeToMinute } from '../tasks/timeIntervals'
 import { usePreferences } from '../settings/usePreferences'
 
-const options = (Object.entries(chronotypes) as [Chronotype, typeof chronotypes[Chronotype]][])
-  .map(([value, data]) => ({ value, label: data.label }))
+const options = [
+  { value: '', label: 'Не выбран' },
+  ...(Object.keys(chronotypes) as Chronotype[]).map(value => ({ value, label: chronotypes[value].label })),
+] as const
 
 export function OnboardingPage() {
   const preferences = usePreferences()
   const { timeZone } = preferences
   const [birthDate, setBirthDate] = useState(preferences.birthDate ?? '')
-  const [chronotype, setChronotype] = useState(preferences.chronotype)
+  const [chronotype, setChronotype] = useState<Chronotype | ''>(preferences.chronotype ?? '')
+  const [changes, setChanges] = useState<PlannerPreferences>()
+  const planner = changes ?? preferences.planner ?? {}
   const [hours, setHours] = useState(preferences.planning)
   const [date, setDate] = useState('')
   const [error, setError] = useState('')
@@ -32,12 +37,16 @@ export function OnboardingPage() {
   const today = dateInTimeZone(new Date(), timeZone)
 
   function start() { void run(async () => {
-    if (!birthDate || birthDate > today || !isPlanning(hours)) {
-      setError('Укажите дату рождения и разные границы времени бодрствования.'); return
+    if (birthDate > today || !isPlanning(hours)) {
+      setError('Проверьте дату и границы времени бодрствования.'); return
     }
     try {
-      if (preferences.isDemo) await preferencesRepository.savePlanner(hours, { birthDate, chronotype })
-      else await preferencesRepository.saveSettings(preferences.settings, timeZone, hours)
+      if (!isPlannerPreferences(planner)) { setError('Проверьте начало и окончание удобных интервалов.'); return }
+      await preferencesRepository.savePlanner(hours, {
+        ...changes,
+        ...(preferences.isGuest && !preferences.birthDate && birthDate && { birthDate }),
+        ...(preferences.isGuest && !preferences.chronotype && chronotype && { chronotype }),
+      })
       const now = new Date()
       const civilDate = dateInTimeZone(now, timeZone)
       const time = timeInTimeZone(now, timeZone)
@@ -55,14 +64,19 @@ export function OnboardingPage() {
     <h1>Первый план дня</h1>
     <p>Настройте период бодрствования, затем добавьте задачи. Параметры сохраняются в этом браузере.</p>
     <form className={styles.body} inert={pending} onSubmit={event => { event.preventDefault(); start() }}>
-      {preferences.isDemo && <div className={styles.onboardingFields}>
-        <DatePicker timeZone={timeZone} label="Дата рождения" value={birthDate || today} displayValue={birthDate ? undefined : 'Выберите дату рождения'} maxDate={today} onChange={setBirthDate} />
-        <Select label="Хронотип" value={chronotype} options={options} onChange={setChronotype} />
+      {preferences.isGuest && <p>Дата рождения и хронотип необязательны. Можно начать с часов бодрствования.</p>}
+      {preferences.isGuest && (!preferences.birthDate || !preferences.chronotype) && <div className={styles.onboardingFields}>
+        {!preferences.birthDate && <DatePicker timeZone={timeZone} label="Дата рождения" value={birthDate || today} displayValue={birthDate ? undefined : 'Выберите дату рождения'} maxDate={today} onChange={setBirthDate} />}
+        {!preferences.chronotype && <Select label="Хронотип" value={chronotype} options={options} onChange={setChronotype} />}
       </div>}
       <div className={styles.onboardingFields}>
         <TimePicker label="Время пробуждения" value={hours.wakeTime} onChange={wakeTime => setHours({ ...hours, wakeTime })} />
         <TimePicker label="Время отхода ко сну" value={hours.sleepTime} onChange={sleepTime => setHours({ ...hours, sleepTime })} />
       </div>
+      <details>
+        <summary className={styles.optionsToggle}>Стиль и удобное время для задач</summary>
+        <PlannerPreferencesFields hasBirthDate={!!birthDate} hasChronotype={!!chronotype} value={planner} onChange={setChanges} />
+      </details>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       <div className={styles.actions}>
         <button className={taskStyles.primary + ' ' + styles.primary} type="submit" disabled={pending}>Сохранить параметры и добавить задачи</button>

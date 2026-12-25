@@ -5,18 +5,19 @@ import { taskOrigin } from './taskReturn'
 
 export const taskScrollSelector = '[data-task-return-scroll]'
 
-export function TaskOriginLink({ id, origin, className, children, onClick, title }: {
+export function TaskOriginLink({ id, origin, className, children, onClick, title, edit = false }: {
   id: string
   origin?: string
   className?: string
   children: ReactNode
   onClick?: () => void
   title?: string
+  edit?: boolean
 }) {
   const location = useLocation()
   const navigate = useNavigate()
   const from = taskOrigin(origin ?? location.pathname + location.search)
-  const to = taskPath(id) + (from ? '?' + new URLSearchParams({ from }) : '')
+  const to = taskPath(id) + (edit ? '/edit' : '') + (from ? '?' + new URLSearchParams({ from }) : '')
 
   function open(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
