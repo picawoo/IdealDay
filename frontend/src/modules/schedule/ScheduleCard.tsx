@@ -18,7 +18,8 @@ export function ScheduleCard({ segment, taskOrigin, onMove, onBreak }: {
   const time = timelineTime(start) + (entry.duration === null ? '' : '–' + timelineTime(end))
   if (isBreak(entry)) {
     return (
-      <button type="button" className={styles.card} data-type="break" data-conflict={conflict} onClick={() => onBreak(entry.id)}>
+      <button type="button" className={styles.card} data-type="break" data-conflict={conflict}
+        title={time + ' · Перерыв' + (conflict ? ' · Пересечение' : '')} onClick={() => onBreak(entry.id)}>
         <span className={styles.cardHeading}><span className={styles.cardTime}>{time}</span><strong>Перерыв</strong></span>
         <small className={styles.cardDetails}>{durationLabel(end - start)}{conflict && ' · Пересечение'}</small>
       </button>

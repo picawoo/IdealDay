@@ -28,7 +28,7 @@ export function CalendarHelpButton() {
 }
 
 function CalendarHelp({ close }: { close: () => void }) {
-  return <TaskDialog title="Как читать биоритмы?" onClose={close} className={styles.calendarDialog}>
+  return <TaskDialog title="Как читать биоритмы?" onClose={close} hideCloseButton className={styles.calendarDialog}>
     <p>У каждого цикла своя цветная линия и свой период. Выберите дату, чтобы посмотреть значение каждого цикла.</p>
     <ul className={styles.calendarDialogList}>{cycles.map(cycle => <li key={cycle.id} data-cycle={cycle.id}>
       <strong>{cycle.label} цикл</strong><span>{formatCyclePeriod(cycle.period)} · {colors[cycle.id]}</span>
@@ -38,7 +38,7 @@ function CalendarHelp({ close }: { close: () => void }) {
     <h3>Как это влияет на расписание</h3>
     <PlannerCycleExplanation />
     <p>{note}</p>
-    <button className={buttonStyles.primary} onClick={close} type="button">Понятно</button>
+    <button className={styles.confirm} onClick={close} type="button">Понятно</button>
   </TaskDialog>
 }
 

@@ -1,3 +1,4 @@
+import { workspaceKey, workspaceVersion } from '../../shared/lib/workspace.ts'
 import { createLocalRecordStore } from '../../shared/lib/localRecordStore.ts'
 import { isScheduleEntry } from './model.ts'
 import { isTaskSeries } from './recurrence.ts'
@@ -26,18 +27,29 @@ let sourceSnapshot: readonly RecordV2[] | undefined
 let view: readonly TaskRecord[] = []
 let issue: 'quota' | 'write' | null = null
 
-function hasCurrent() { return window.localStorage.getItem(scheduleKey) !== null }
+function hasCurrent() { return window.localStorage.getItem(workspaceKey(scheduleKey)) !== null }
 function strip(records: readonly RecordV2[]) {
   if (sourceSnapshot !== records) { sourceSnapshot = records; view = records.filter((record): record is TaskRecord => !isMigration(record)) }
   return view
 }
 
+let version = workspaceVersion()
+function resetCache() {
+  if (version === workspaceVersion()) return
+  version = workspaceVersion()
+  view = []
+  sourceSnapshot = undefined
+  issue = null
+}
+
 function read() {
+  resetCache()
   try { return hasCurrent() ? strip(current.read()) : legacy.read() }
   catch { return view }
 }
 
 function readIssue() {
+  resetCache()
   try {
     if (!hasCurrent()) {
       const problem = legacy.readIssue()
@@ -48,7 +60,7 @@ function readIssue() {
     if (problem === 'invalid' || problem === 'unavailable') return problem
     const migration = records.find(isMigration)
     if (!migration) return 'invalid'
-    return migration.source !== window.localStorage.getItem(legacyKey) ? 'legacy' : problem
+    return migration.source !== window.localStorage.getItem(workspaceKey(legacyKey)) ? 'legacy' : problem
   } catch { return 'unavailable' }
 }
 
@@ -61,13 +73,13 @@ export const taskStorage = {
   subscribe(listener: () => void) {
     listeners.add(listener)
     function onStorage(event: StorageEvent) {
-      if (event.key === null || event.key === legacyKey || event.key === scheduleKey) listener()
+      if (event.key === null || event.key === workspaceKey(legacyKey) || event.key === workspaceKey(scheduleKey)) listener()
     }
     window.addEventListener('storage', onStorage)
     return () => { listeners.delete(listener); window.removeEventListener('storage', onStorage) }
   },
   commit(change: (records: readonly TaskRecord[]) => readonly TaskRecord[]) {
-    const source = window.localStorage.getItem(legacyKey)
+    const source = window.localStorage.getItem(workspaceKey(legacyKey))
     if (!hasCurrent()) {
       const original = legacy.readSaved()
       const next = change(original)
@@ -96,7 +108,7 @@ export const taskStorage = {
     try {
       if (readIssue() !== 'legacy') return
       if (current.readIssue() === 'partial') throw new Error('Damaged current data')
-      const source = window.localStorage.getItem(legacyKey)
+      const source = window.localStorage.getItem(workspaceKey(legacyKey))
       const incoming = legacy.readSaved()
       if (legacy.readIssue() === 'partial') throw new Error('Damaged legacy data')
       current.commit(records => {
@@ -127,7 +139,7 @@ export const taskStorage = {
   deferLegacy() {
     try {
       if (readIssue() !== 'legacy' || current.readIssue()) throw new Error('Unsafe recovery')
-      const source = window.localStorage.getItem(legacyKey)
+      const source = window.localStorage.getItem(workspaceKey(legacyKey))
       current.commit(records => {
         const marker = records.find(isMigration)
         if (!marker || marker.source === source) return records
@@ -141,7 +153,7 @@ export const taskStorage = {
   legacyBackup() {
     const records = current.read()
     const marker = records.find(isMigration)
-    return { original: marker?.original === undefined ? marker?.source : marker.original, legacy: window.localStorage.getItem(legacyKey),
-      schedule: window.localStorage.getItem(scheduleKey) }
+    return { original: marker?.original === undefined ? marker?.source : marker.original, legacy: window.localStorage.getItem(workspaceKey(legacyKey)),
+      schedule: window.localStorage.getItem(workspaceKey(scheduleKey)) }
   },
 }

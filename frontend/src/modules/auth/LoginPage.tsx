@@ -1,5 +1,3 @@
-import { PageHeading } from '../../shared/ui/PageHeading'
+import { AuthPage } from './AuthPage'
 
-export function LoginPage() {
-  return <PageHeading>Вход</PageHeading>
-}
+export function LoginPage() { return <AuthPage /> }

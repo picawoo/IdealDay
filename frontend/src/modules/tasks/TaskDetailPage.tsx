@@ -10,9 +10,8 @@ import type { Task, TaskDraft } from './model'
 import { TaskMarkers } from './TaskMarkers'
 import { ruleLabel } from './recurrence'
 import type { Scope } from './recurrence'
-import { RecurrenceScopeDialog } from './RecurrenceScopeDialog'
+import { TaskRemovalDialog } from './TaskRemovalDialog'
 import { TaskContext } from './TaskContext'
-import { TaskDialog } from './TaskDialog'
 import { TaskMissing } from './TaskFormPage'
 import { TaskTimeDialog } from './TaskTimeDialog'
 import { taskRepository, taskWriteError } from './taskRepository'
@@ -94,18 +93,8 @@ function TaskDetail({ task, removed }: { task: Task; removed: boolean }) {
         </section>
         <TaskContext mode="detail" date={task.date} startTime={task.startTime} duration={task.duration} reasons={task.plannerReasons} />
       </div>
-      {dialog === 'delete' && task.recurrence && <RecurrenceScopeDialog action="delete" pending={pending} error={error} close={() => setDialog(null)} confirm={remove} />}
-      {dialog === 'delete' && !task.recurrence && (
-        <TaskDialog title="Удалить задачу?" onClose={() => { if (!pending) setDialog(null) }}>
-          <p>Задача исчезнет из списка и с главной страницы.</p>
-          <strong>{task.title}</strong>
-          {error && <p className={styles.error} role="alert">{error}</p>}
-          <div className={styles.dialogActions}>
-            <button className={styles.button} type="button" disabled={pending} onClick={() => setDialog(null)}>Отмена</button>
-            <button className={styles.danger} type="button" disabled={pending} onClick={() => remove()}>Удалить задачу</button>
-          </div>
-        </TaskDialog>
-      )}
+      {dialog === 'delete' && <TaskRemovalDialog task={task} pending={pending} error={error} confirm={remove}
+        close={() => { if (!pending) setDialog(null) }} />}
       {dialog === 'time' && (
         <TaskTimeDialog date={task.date} startTime={task.startTime} duration={task.duration} error={error} pending={pending} onClose={() => setDialog(null)} onConfirm={(startTime, date) => update({ startTime, date })} />
       )}

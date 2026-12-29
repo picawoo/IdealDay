@@ -214,3 +214,7 @@
 .monthGrid button[aria-pressed='true'] { color: var(--color-surface); background: var(--color-accent); }
 .monthGrid button[aria-pressed='true']:not(:disabled):hover { background: var(--color-accent-text); }
 .calendarHeader button:disabled { cursor: default; color: var(--color-text-muted); opacity: .5; }
+
+@media (max-width: 560px) {
+  .value { font-size: 14px; }
+}

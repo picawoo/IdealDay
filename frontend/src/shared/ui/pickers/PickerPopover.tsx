@@ -26,18 +26,23 @@ export function PickerPopover({ label, value, icon, kind = 'dialog', variant = '
     const edge = 12
     const gap = 8
     const box = button.getBoundingClientRect()
-    if (box.bottom <= 0 || box.top >= window.innerHeight) {
+    const viewport = window.visualViewport
+    const left = viewport?.offsetLeft ?? 0
+    const top = viewport?.offsetTop ?? 0
+    const widthAvailable = viewport?.width ?? window.innerWidth
+    const bottom = top + (viewport?.height ?? window.innerHeight)
+    if (box.bottom <= top || box.top >= bottom) {
       menu.hidePopover()
       return
     }
     const minWidth = icon === 'date' ? 328 : icon === 'time' ? 258 : 0
-    const width = Math.min(window.innerWidth - edge * 2, Math.max(box.width, minWidth))
+    const width = Math.min(widthAvailable - edge * 2, Math.max(box.width, minWidth))
     menu.style.width = width + 'px'
-    menu.style.left = Math.max(edge, Math.min(box.left, window.innerWidth - width - edge)) + 'px'
+    menu.style.left = Math.max(left + edge, Math.min(box.left, left + widthAvailable - width - edge)) + 'px'
     menu.style.maxHeight = 'none'
     const wanted = menu.getBoundingClientRect().height
-    const below = window.innerHeight - box.bottom - gap - edge
-    const above = box.top - gap - edge
+    const below = bottom - box.bottom - gap - edge
+    const above = box.top - top - gap - edge
     const useAbove = below < wanted && above > below
     const height = Math.min(wanted, Math.max(0, useAbove ? above : below))
     menu.style.maxHeight = height + 'px'
@@ -54,9 +59,13 @@ export function PickerPopover({ label, value, icon, kind = 'dialog', variant = '
       if (!(event.target instanceof Node && panel.current?.contains(event.target))) place()
     }
     window.addEventListener('resize', place)
+    window.visualViewport?.addEventListener('resize', place)
+    window.visualViewport?.addEventListener('scroll', place)
     window.addEventListener('scroll', updateOnScroll, true)
     return () => {
       window.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('scroll', place)
       window.removeEventListener('scroll', updateOnScroll, true)
     }
   }, [open, place])

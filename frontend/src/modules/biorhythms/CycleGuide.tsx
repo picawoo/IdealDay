@@ -1,5 +1,4 @@
 import { TaskDialog } from '../tasks/TaskDialog'
-import buttons from '../tasks/Tasks.module.css'
 import { cycleInfo, formatCyclePeriod } from './cycleInfo'
 import type { Cycle } from './model'
 import styles from './Rhythm.module.css'
@@ -28,10 +27,10 @@ export function PlannerCycleExplanation() {
 
 export function CycleDetails({ cycle, close }: { cycle: Cycle; close: () => void }) {
   const info = cycleInfo[cycle.id]
-  return <TaskDialog title={cycle.label + ' цикл'} onClose={close} className={styles.calendarDialog}>
+  return <TaskDialog title={cycle.label + ' цикл'} onClose={close} hideCloseButton className={styles.calendarDialog}>
     <p><strong>{formatCyclePeriod(cycle.period)}</strong> · {info.short}</p>
     <p>{info.detail}</p>
     <p>{info.planner}</p>
-    <button type="button" className={buttons.primary} onClick={close}>Понятно</button>
+    <button type="button" className={styles.confirm} onClick={close}>Понятно</button>
   </TaskDialog>
 }

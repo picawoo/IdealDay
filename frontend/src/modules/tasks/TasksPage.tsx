@@ -1,3 +1,4 @@
+import { EmptyState } from '../../shared/ui/feedback/Feedback'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { TaskOriginLink } from '../../app/router/TaskOriginLink'
@@ -7,7 +8,10 @@ import { addDays, dateInTimeZone, formatDate, parseDate } from '../../shared/lib
 import { RhythmHeader } from '../biorhythms/RhythmControls'
 import { usePreferences } from '../settings/usePreferences'
 import { compareByDate, isTaskStatus, isTaskType, matchesScope, taskStatuses, taskTypes } from './model'
-import type { TaskScope, TaskType } from './model'
+import type { Task, TaskScope, TaskType } from './model'
+import type { Scope } from './recurrence'
+import { TaskRemovalDialog } from './TaskRemovalDialog'
+import { TaskListCards } from './TaskListCards'
 import { TaskSearch } from './TaskSearch'
 import { TaskMarkers } from './TaskMarkers'
 import { TaskDialog } from './TaskDialog'
@@ -27,6 +31,8 @@ export function TasksPage() {
   const { timeZone } = usePreferences()
   const [params, setParams] = useSearchParams()
   const [dialog, setDialog] = useState<'search' | 'type' | null>(null)
+  const [removing, setRemoving] = useState<Task>()
+  const [removeError, setRemoveError] = useState('')
   const [error, setError] = useState('')
   const today = dateInTimeZone(new Date(), timeZone)
   const range = parseDate(params.get('period')) ?? today
@@ -89,6 +95,17 @@ export function TasksPage() {
     }
   }) }
 
+  function remove(scope: Scope = 'one') { void run(async () => {
+    if (!removing) return
+    try {
+      if (scope !== 'one' && removing.recurrence) await taskRepository.changeSeries(removing, scope)
+      else await taskRepository.remove(removing.id, removing.recurrence?.version)
+      setRemoving(undefined)
+    } catch (failure) {
+      setRemoveError(taskWriteError(failure, 'Не удалось удалить задачу.'))
+    }
+  }) }
+
   return (
     <div className={styles.page}>
       <RhythmHeader title="Мои задачи" subtitle="Всё важное — в одном месте" backTo={paths.dashboard} />
@@ -134,7 +151,7 @@ export function TasksPage() {
           </button>
         </header>
         {error && <p role="alert" className={styles.error}>{error}</p>}
-        <table className={styles.table}>
+        {visible.length > 0 && <div className={styles.tableScroll} role="region" aria-label="Таблица задач" tabIndex={0}><table className={styles.table}>
           <colgroup><col /><col /><col /><col /><col /></colgroup>
           <thead><tr><th scope="col" aria-label="Выполнение" /><th scope="col">Название</th><th scope="col">Тип</th><th scope="col" aria-sort={descending ? 'descending' : 'ascending'}>Время</th><th scope="col">Статус</th></tr></thead>
           <tbody>
@@ -151,17 +168,23 @@ export function TasksPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>}
+        {visible.length > 0 && <TaskListCards tasks={visible} pending={pending} complete={complete}
+          remove={task => { setRemoveError(''); setRemoving(task) }} />}
         {!visible.length && (
-          <div className={styles.empty}>
-            <h3>{scope === 'today' && counts.today === 0 ? 'На сегодня пока нет задач' : tasks.length ? 'Ничего не найдено' : 'Пока нет задач'}</h3>
-            <p>{tasks.length ? 'Попробуйте другой запрос или сбросьте фильтры.' : 'Создайте задачу, чтобы добавить её в список.'}</p>
-            {tasks.length > 0 && <button type="button" className={styles.secondary} onClick={reset}>Сбросить фильтры</button>}
-            <Link className={styles.primary} to={paths.taskNew + context}>+ Создать задачу</Link>
-          </div>
+          <EmptyState title={search ? 'По запросу ничего не найдено' : type || status ? 'Нет задач с такими фильтрами'
+            : scope === 'completed' ? 'Пока нет выполненных задач' : scope === 'today' ? 'На сегодня пока нет задач'
+              : scope === 'upcoming' ? 'Нет задач в предстоящем периоде' : scope === 'inProgress' ? 'Нет задач в процессе' : 'Пока нет задач'}
+            action={search || type || status ? <button type="button" className={styles.secondary} onClick={reset}>Сбросить фильтры</button>
+              : scope === 'completed' || scope === 'inProgress' ? <button type="button" className={styles.secondary} onClick={() => setScope('all')}>Показать все задачи</button>
+                : <Link className={styles.primary} to={paths.taskNew + context}>+ Создать задачу</Link>}>
+            {search ? 'Попробуйте другой запрос или сбросьте фильтры.' : undefined}
+          </EmptyState>
         )}
       </section>
 
+      {removing && <TaskRemovalDialog task={removing} pending={pending} error={removeError} confirm={remove}
+        close={() => { if (!pending) setRemoving(undefined) }} />}
       {dialog === 'search' && (
         <TaskDialog title="Поиск и фильтры" onClose={() => setDialog(null)}>
           <TaskSearch value={query} onChange={value => filter('q', value, true)} />

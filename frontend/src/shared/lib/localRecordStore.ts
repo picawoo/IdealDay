@@ -1,3 +1,5 @@
+import { workspaceKey, workspaceVersion } from './workspace.ts'
+
 type StorageIssue = 'partial' | 'invalid' | 'unavailable' | 'quota' | 'write'
 
 export function createLocalRecordStore<T extends { id: string }>(key: string, isRecord: (value: unknown) => value is T) {
@@ -21,10 +23,17 @@ export function createLocalRecordStore<T extends { id: string }>(key: string, is
     return { records: result, partial: result.length !== parsed.length }
   }
 
+  let version = workspaceVersion()
   function read() {
+    if (version !== workspaceVersion()) {
+      version = workspaceVersion()
+      records = empty
+      cachedRaw = undefined
+      issue = null
+    }
     let raw: string | null
     try {
-      raw = window.localStorage.getItem(key)
+      raw = window.localStorage.getItem(workspaceKey(key))
     } catch {
       issue = 'unavailable'
       return records
@@ -49,7 +58,7 @@ export function createLocalRecordStore<T extends { id: string }>(key: string, is
   function subscribe(listener: () => void) {
     listeners.add(listener)
     function onStorage(event: StorageEvent) {
-      if (event.key === key || event.key === null) listener()
+      if (event.key === workspaceKey(key) || event.key === null) listener()
     }
     window.addEventListener('storage', onStorage)
     return () => {
@@ -61,7 +70,7 @@ export function createLocalRecordStore<T extends { id: string }>(key: string, is
   function preserve(storage: Storage, raw: string) {
     // Keep the first snapshot and never replace it with a later damaged value.
     for (let index = 0; ; index++) {
-      const backup = `${key}.recovery.${index}`
+      const backup = `${workspaceKey(key)}.recovery.${index}`
       const previous = storage.getItem(backup)
       if (previous === raw) return
       if (previous === null) {
@@ -72,11 +81,12 @@ export function createLocalRecordStore<T extends { id: string }>(key: string, is
   }
 
   function commit(change: (current: readonly T[]) => readonly T[], recover = true) {
+    read()
     let storage: Storage
     let raw: string | null
     try {
       storage = window.localStorage
-      raw = storage.getItem(key)
+      raw = storage.getItem(workspaceKey(key))
     } catch (error) {
       issue = 'unavailable'
       notify()
@@ -97,7 +107,7 @@ export function createLocalRecordStore<T extends { id: string }>(key: string, is
     try {
       if (current.partial && raw !== null) preserve(storage, raw)
       const value = JSON.stringify(next)
-      storage.setItem(key, value)
+      storage.setItem(workspaceKey(key), value)
       records = next
       cachedRaw = value
       issue = null
@@ -115,7 +125,7 @@ export function createLocalRecordStore<T extends { id: string }>(key: string, is
 
   return {
     read, subscribe, commit,
-    readSaved: () => parse(window.localStorage.getItem(key)).records,
+    readSaved: () => parse(window.localStorage.getItem(workspaceKey(key))).records,
     readIssue() { read(); return issue },
   }
 }

@@ -1,3 +1,4 @@
+import { workspaceKey } from '../../shared/lib/workspace.ts'
 import { createLocalRecordStore } from '../../shared/lib/localRecordStore.ts'
 import { withStorageLock } from '../../shared/lib/storageLock.ts'
 import { parseDate } from '../../shared/lib/calendar.ts'
@@ -26,7 +27,7 @@ function isNotice(value: unknown): value is Notice {
 const store = createLocalRecordStore(storageKey, isNotice)
 
 function expiredIds(): Set<string> {
-  const raw = window.localStorage.getItem(expiredKey)
+  const raw = window.localStorage.getItem(workspaceKey(expiredKey))
   if (raw === null) return new Set()
   const ids: unknown = JSON.parse(raw)
   if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string')) throw new Error('Invalid expired notifications')
@@ -61,7 +62,7 @@ export const notificationRepository = {
         if (!removed.length) return items
         const ids = expiredIds()
         removed.forEach(({ id }) => ids.add(id))
-        window.localStorage.setItem(expiredKey, JSON.stringify([...ids]))
+        window.localStorage.setItem(workspaceKey(expiredKey), JSON.stringify([...ids]))
         const removing = new Set(removed)
         return items.filter(item => !removing.has(item))
       }, false)

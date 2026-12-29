@@ -1,6 +1,8 @@
 import { taskPath } from '../../app/router/paths'
 import type { TaskReminder } from './model'
 
+import { workspaceKey } from '../../shared/lib/workspace.ts'
+
 const storageKey = 'ideal-day.system-notifications.v1'
 
 export function systemPermission(): NotificationPermission | 'unsupported' {
@@ -11,15 +13,15 @@ export function systemPermission(): NotificationPermission | 'unsupported' {
 
 export function systemNotificationsEnabled() {
   try {
-    return window.localStorage.getItem(storageKey) === 'true'
+    return window.localStorage.getItem(workspaceKey(storageKey)) === 'true'
   } catch {
     return false
   }
 }
 
 export function setSystemNotificationsEnabled(value: boolean) {
-  if (value) window.localStorage.setItem(storageKey, 'true')
-  else window.localStorage.removeItem(storageKey)
+  if (value) window.localStorage.setItem(workspaceKey(storageKey), 'true')
+  else window.localStorage.removeItem(workspaceKey(storageKey))
 }
 
 export function reminderText(item: TaskReminder) {

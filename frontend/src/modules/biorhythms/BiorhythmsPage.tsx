@@ -1,5 +1,6 @@
 import { paths } from '../../app/router/paths'
 import { formatDate } from '../../shared/lib/calendar'
+import { ProfilePrompt } from './ProfilePrompt'
 import { usePreferences } from '../settings/usePreferences'
 import { CycleGuide } from './CycleGuide'
 import { CycleCards } from './CycleCards'
@@ -14,7 +15,7 @@ import styles from './Rhythm.module.css'
 export function BiorhythmsPage() {
   const { date, period, tab, setDate, setPeriod, setTab } = useRhythmDate('month')
   const calendar = tab === 'calendar'
-  const { profile: { birthDate } } = usePreferences()
+  const { birthDate } = usePreferences()
   const dateLabel = formatDate(date, calendar ? { month: 'long', year: 'numeric' } : { dateStyle: 'long' }).replace(/ г\.$/, '')
 
   return (
@@ -29,7 +30,7 @@ export function BiorhythmsPage() {
         <button type="button" aria-pressed={calendar} onClick={() => setTab('calendar')}>Календарь ритмов</button>
         <CalendarHelpButton />
       </div>
-      {calendar ? (
+      {!birthDate ? <ProfilePrompt /> : calendar ? (
         <RhythmCalendar date={date} birthDate={birthDate} period={period} onDate={setDate} onPeriod={setPeriod} />
       ) : (
         <>

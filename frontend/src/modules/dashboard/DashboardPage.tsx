@@ -17,20 +17,19 @@ import { getDayPlan } from '../schedule/dayPlan'
 import type { Task } from '../tasks/model'
 import { isBreak } from '../tasks/model'
 import { useScheduleEntries } from '../tasks/useTasks'
-import { getDemoPlan } from './demoPlan'
+import { ProfilePrompt } from '../biorhythms/ProfilePrompt'
 import styles from '../biorhythms/Rhythm.module.css'
 
 export function DashboardPage() {
   const { search } = useLocation()
   const { date, period, setDate, setPeriod } = useRhythmDate('week')
-  const { profile, firstName, rhythm, isDemo, timeZone, planning, birthDate } = usePreferences()
+  const { firstName, rhythm, timeZone, planning, birthDate } = usePreferences()
   const [plannerOpen, setPlannerOpen] = useState(false)
   const entries = useScheduleEntries(date, addDays(date, 1))
   const plan = getDayPlan(entries, date, planning)
-  const readings = cycles.map((cycle) => cycleOnDate(profile.birthDate, date, cycle))
-  const transitions = getDayTransitions(profile.birthDate, date)
+  const reading = birthDate && date >= birthDate ? cycleOnDate(birthDate, date, cycles[2]) : null
+  const transitions = getDayTransitions(birthDate, date)
   const critical = transitions.count > 0
-  const demoPlan = getDemoPlan(date)
   const tasks = entries.filter((task): task is Task => !isBreak(task)).filter((task) => task.date === date).sort(compareByDate)
   const taskOrigin = paths.dashboard + '?' + new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(search)), date, period })
   const dayLabel = formatDate(date, { day: 'numeric', month: 'long' })
@@ -40,11 +39,11 @@ export function DashboardPage() {
     <div className={styles.page}>
       <RhythmHeader
         title={firstName ? 'Доброе утро, ' + firstName : 'Ваш день'}
-        subtitle={weekday.charAt(0).toUpperCase() + weekday.slice(1) + (isDemo && !birthDate ? ' · Демонстрационный профиль' : '')}
+        subtitle={weekday.charAt(0).toUpperCase() + weekday.slice(1)}
       >
         <div className={styles.dateNavigation} role="group" aria-label="Выбор дня">
           <button type="button" aria-label="Предыдущий день" onClick={() => setDate(addDays(date, -1))}>‹</button>
-          <DatePicker label="Выбрать дату" value={date} timeZone={timeZone} variant="toolbar" onChange={setDate} />
+          <DatePicker label="Выбрать дату" value={date} timeZone={timeZone} variant="toolbar" displayValue={dayLabel} onChange={setDate} />
           <button type="button" aria-label="Следующий день" onClick={() => setDate(addDays(date, 1))}>›</button>
           <button type="button" className={styles.softButton} onClick={() => setDate(dateInTimeZone(new Date(), timeZone))}>Сегодня</button>
         </div>
@@ -57,24 +56,24 @@ export function DashboardPage() {
         </section>
       )}
 
-      <CycleCards birthDate={profile.birthDate} date={date} />
+      {birthDate && <CycleCards birthDate={birthDate} date={date} />}
 
       <div className={styles.dashboardColumns} data-critical={critical}>
-        <RhythmChart
+        {birthDate ? <RhythmChart
           title={critical ? 'Переходы циклов' : 'Ваш ритм'}
           date={date}
-          birthDate={profile.birthDate}
+          birthDate={birthDate}
           period={period}
           onPeriod={setPeriod}
           onDate={setDate}
-        />
+        /> : <ProfilePrompt />}
         <aside className={critical ? styles.gentleAdvice : styles.advice} aria-label="Рекомендация">
-          {!critical && (
+          {!critical && rhythm && (
             <>
               <span className={styles.focusLabel}>Сегодня в фокусе</span>
               <h2>Важное —<br />{rhythm.headline}</h2>
               <strong>{rhythm.focusWindow}</strong>
-              <p>Окно фокуса по вашему хронотипу. Интеллектуальный цикл модели: {formatPercent(readings[2].percent)}.</p>
+              <p>Окно фокуса по вашему хронотипу.{reading && ' Интеллектуальный цикл модели: ' + formatPercent(reading.percent) + '.'}</p>
             </>
           )}
           <LoadRecommendations plan={plan} date={date} />
@@ -100,20 +99,6 @@ export function DashboardPage() {
           ))}
           {!tasks.length && <p className={styles.subtitle}>На этот день нет ваших задач.</p>}
         </div>
-        {demoPlan.length > 0 && <div className={styles.planRows} role="group" aria-label="Демонстрационные задачи">
-          <h3 className={styles.demoPlanHeading}>
-            Демонстрационные задачи
-            
-          </h3>
-          {demoPlan.map((task) => (
-            <div className={styles.planRow} key={task.title}>
-              <span className={styles.taskName}><input type="checkbox" aria-label={task.title} checked={Boolean(task.done)} disabled />{task.title}</span>
-              <span className={styles.taskCategory} data-category={task.category}>{task.category}</span>
-              <span>{task.time}</span>
-              <span>{task.done ? 'Выполнено' : 'Запланировано'}</span>
-            </div>
-          ))}
-        </div>}
       </section>
       {plannerOpen && <PlannerDialog date={date} onClose={() => setPlannerOpen(false)} />}
     </div>

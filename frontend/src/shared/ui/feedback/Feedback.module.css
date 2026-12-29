@@ -1,0 +1,6 @@
+.error { color: var(--color-danger-text, #9d2247); overflow-wrap: anywhere; }
+.empty { display: grid; justify-items: start; gap: 8px; padding: 16px; border-radius: var(--radius-control); background: var(--color-accent-soft); color: var(--color-text); }
+.empty p { margin: 0; color: var(--color-text-muted); }
+.skeleton { display: grid; gap: 12px; padding: 16px; border-radius: var(--radius-control); background: var(--color-surface); }
+.skeleton span { height: 16px; border-radius: var(--radius-control); background: var(--color-accent-label-bg); }
+.skeleton span:last-child { width: 65%; }

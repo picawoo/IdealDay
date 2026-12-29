@@ -252,17 +252,9 @@
   font-weight: var(--weight-regular);
 }
 
-.description {
-  padding: 16px;
-  border-radius: var(--radius-card);
-  background: #f8f7fc;
-}
-
 .description textarea {
-  min-block-size: 64px;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  min-block-size: 104px;
+  padding-block: 12px;
   resize: vertical;
 }
 
@@ -373,3 +365,52 @@
 .taskMarkers { display: inline-flex; gap: 5px; align-items: center; flex: none; color: var(--task-color, var(--color-accent-text)); font-size: 14px; vertical-align: middle; }
 .markerLock { position: relative; inline-size: 10px; block-size: 7px; margin-block-start: 4px; border: 1px solid; border-radius: 2px; }
 .markerLock::before { content: ''; position: absolute; inset: -5px 1px auto; block-size: 4px; border: 1px solid; border-block-end: 0; border-radius: 3px 3px 0 0; }
+
+.tableScroll { min-width: 0; overflow-x: auto; }
+@media (max-width: 900px) {
+  .filterBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filterBar > :first-child { grid-column: 1 / -1; }
+  .table { min-inline-size: 575px; }
+  .detailActions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .stats, .typeChoices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .formGrid, .detailLayout, .columns { grid-template-columns: minmax(0, 1fr); }
+  .formActions { flex-wrap: wrap; }
+  .formActions .primary { min-inline-size: 0; }
+  .dialog { width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+  .dialogActions { gap: 8px; }
+  .detailActions :is(a, button), .filterBar :is(a, button) { padding-inline: 8px; }
+  .metrics { gap: 6px; }
+  .metrics > div { min-block-size: 0; padding: 8px; }
+}
+
+.mobileTasks { display: none; }
+@media (max-width: 700px) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .stat { grid-template-columns: minmax(0, 1fr); min-block-size: 0; padding: 10px 12px; gap: 2px; overflow-wrap: normal; }
+  .stat strong { font-size: clamp(22px, 6vw, 28px); line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .stat span { text-align: start; font-weight: var(--weight-bold); }
+  .stat small { line-height: 1.25; }
+  .filters { padding: 10px; min-block-size: 0; }
+  .filterBar { gap: 8px; }
+  .filterBar > :first-child { inline-size: 100%; }
+  .search button { flex-basis: 44px; min-block-size: 44px; }
+  .scopes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .scopes button { padding: 5px 8px; min-block-size: 44px; overflow-wrap: normal; }
+  .scopes button:last-child { grid-column: 1 / -1; }
+  .list { min-block-size: 0; }
+  .listHeader button { min-block-size: 44px; }
+  .tableScroll { display: none; }
+  .mobileTasks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .mobileTask { display: grid; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--color-field-border); border-radius: var(--radius-control); }
+  .mobileTitle, .mobileActions { display: flex; align-items: center; gap: 6px; }
+  .mobileTitle { flex-wrap: wrap; }
+  .mobileTitle > a { min-inline-size: 0; color: var(--color-text); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+  .mobileMeta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--color-text-muted); font-size: 12px; }
+  .mobileType { color: var(--task-color); font-weight: var(--weight-bold); }
+  .mobileActions { flex-wrap: wrap; }
+  .mobileActions > :is(a, button, label) { min-height: 44px; padding-inline: 8px; font-size: 12px; }
+  .mobileActions label { display: flex; align-items: center; gap: 4px; padding-inline-start: 0; font-weight: var(--weight-bold); }
+  .mobileActions input { margin: 0; width: 18px; height: 18px; accent-color: var(--color-physical-text); }
+}

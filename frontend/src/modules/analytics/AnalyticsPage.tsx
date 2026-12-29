@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { paths } from '../../app/router/paths'
 import { addDays, dateInTimeZone, formatDate, parseDate, startOfWeek } from '../../shared/lib/calendar'
 import { DatePicker } from '../../shared/ui/pickers/DatePicker'
+import { EmptyState } from '../../shared/ui/feedback/Feedback'
 import { RhythmHeader } from '../biorhythms/RhythmControls'
 import { durationLabel, timelineRange } from '../schedule/dayPlan'
 import { LoadRecommendations } from '../planner/LoadRecommendations'
@@ -86,7 +87,8 @@ export function AnalyticsPage() {
               <button type="button" className={styles.arrow} aria-label="Следующая неделя" disabled={!next} onClick={() => select(next)}>›</button>
             </div>
           </header>
-          <p>{!report.count && !report.minutes ? 'На этой неделе нет задач.' : 'Столбцы показывают количество задач по дате начала.'}</p>
+          {!report.count && !report.minutes ? <EmptyState title="На этой неделе нет задач" />
+            : <p>Столбцы показывают количество задач по дате начала.</p>}
           <WeeklyTaskChart days={days} date={date} onSelect={select} />
         </section>
         <Observations report={report} />
